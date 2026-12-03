@@ -45,6 +45,10 @@ jobs:
           cd demo
           alr -n build
           ./bin/inproc_demo
+      - name: Telemetry codec tests (Task 4.2)
+        run: |
+          cd demo
+          ./bin/codec_tests
       - name: UDP demo, two processes on loopback
         run: |
           cd demo

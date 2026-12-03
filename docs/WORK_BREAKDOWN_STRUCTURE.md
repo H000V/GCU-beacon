@@ -237,11 +237,13 @@ flowchart LR
   * **⚠ Code Review Changes Required (11/06/2026):**
     * `Beacon.Wire.Header` reports `Alignment = 4`, but it is overlaid on `Byte_Array` slices that can start at any byte. It works on x86, but it is not portable to targets that require aligned access.
       * *Fix:* add `Alignment => 1` to `Header` (and to `Telemetry.Reading` in the demo codec if it reports more than 1), then confirm that `Header'Size` is still 112.
+      * *Test guard (added 12/02/2026, from Task 4.2):* `wire_tests` checks `Header'Alignment = 1` and frames encoded and decoded at odd offsets; `codec_tests` checks `Reading'Alignment = 1`. Both pass against this fix. See [`TASK_4_2_VERIFICATION_REPORT.md`](TASK_4_2_VERIFICATION_REPORT.md) §5.
 
 * **Task 4.2: Wire Framing & CRC-32 Unit Test Suite**
   * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer)
   * **Description:** Implement automated test suite verifying representation clause packing, unpacking, and IEEE 802.3 CRC-32 bit-flip rejection.
-  * **Resources Required:** Automated test runner; CRC test vectors; [`tests/src/wire_tests.adb`](../tests/src/wire_tests.adb); Visual Studio Code.
+  * **Resources Required:** Automated test runner; CRC test vectors; [`tests/src/wire_tests.adb`](../tests/src/wire_tests.adb); [`demo/src/codec_tests.adb`](../demo/src/codec_tests.adb); Visual Studio Code.
+  * **Status:** Complete (12/02/2026). All five review items below are covered, and both `wire_tests` and `codec_tests` pass against Task 4.1's alignment fix. See [`TASK_4_2_VERIFICATION_REPORT.md`](TASK_4_2_VERIFICATION_REPORT.md).
   * **Time Needed:** 16 hours | **Duration:** 1 week (Nov 30 – Dec 06, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**

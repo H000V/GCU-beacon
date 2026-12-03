@@ -1,6 +1,6 @@
 name = "beacon_demo"
 description = "beacon demos: in-process and UDP"
-executables = ["inproc_demo", "net_publisher", "net_subscriber"]
+executables = ["inproc_demo", "net_publisher", "net_subscriber", "codec_tests"]
 version = "0.2.0-dev"
 authors = ["Olivier Henley"]
 maintainers = ["Olivier Henley <henley@adacore.com>"]
