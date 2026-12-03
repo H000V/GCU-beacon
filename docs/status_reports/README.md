@@ -17,6 +17,7 @@ This directory catalogs the weekly progress updates and status reports submitted
 | **SR-06** | **Week 9** | 11/08/2026 | **13%** | Hardening protected queue barriers with CPP (Task 2.3), formal inductive proof and Ada Type_Invariant verification for Best-Effort ring buffer drop-oldest arithmetic (Task 3.1), then a full GNATprove proof of `Beacon.Queue` (71/71 checks). | [`STATUS_REPORT_06_NOV_08.md`](STATUS_REPORT_06_NOV_08.md) |
 | **SR-07** | **Week 10** | 11/15/2026 | **19%** | Jorvik profile and zero-heap compliance of the core (Task 3.4), multi-task blocking-publish test closing Phase 2 (Task 2.4), drop-oldest property tests (Task 3.2), and the 11/6 code review follow-up plan (Tasks 3.7 and 4.2b added). | [`STATUS_REPORT_07_NOV_15.md`](STATUS_REPORT_07_NOV_15.md) |
 | **SR-08** | **Week 11** | 11/22/2026 | **28%** | Subscriber lifecycle and registry lockdown (Task 3.7), flight telemetry demo (Task 3.5), soak test completion (Task 3.3), and the `v0.1.0-inproc` release tagged after a green CI run (Task 3.6). Milestone 2 forecast for 11/20. | [`STATUS_REPORT_08_NOV_22.md`](STATUS_REPORT_08_NOV_22.md) |
+| **SR-09** | **Week 13** | 12/06/2026 | **35%** | Milestone 2 delivered 11/20 and updated stakeholder feedback signed 11/22; Phase 4 moved one week later for the Thanksgiving break (Week 12); loopback transport and bridge tests (Task 4.2b), wire header `Alignment => 1` (Task 4.1), and the wire framing and CRC-32 test suite (Task 4.2) all finished by 12/02. | [`STATUS_REPORT_09_DEC_06.md`](STATUS_REPORT_09_DEC_06.md) |
 
 ---
 
@@ -27,7 +28,9 @@ This directory catalogs the weekly progress updates and status reports submitted
 | **Initial Research & Design** | 10/04/2026 | **Completed** | Seed codebase audited, toolchains verified. |
 | **First Meeting with AdaCore Mentor** | 10/14/2026 | **Completed** | Consultation with Olivier Henley (UX & GAP Coordinator). |
 | **Design Review Presentation 1 (Milestone 1)** | 10/22/2026 | **Completed** | Delivered formal 15-minute presentation and trade study defense. |
-| **In-Process Backend Demo (Milestone 2)** | 11/22/2026 | **In Progress** | Release `v0.1.0-inproc` tagged 11/18/2026 (Task 3.6); live demo forecast for 11/20/2026. |
+| **In-Process Backend Demo (Milestone 2)** | 11/22/2026 | **Completed** | Release `v0.1.0-inproc` tagged 11/18/2026 (Task 3.6); demo delivered 11/20/2026. |
+| **Cross-Process UDP Demo (Milestone 3)** | 12/20/2026 | **Not Started** | Moved from 12/13 to 12/20 in the 11/30 Thanksgiving re-plan. Tasks 4.1, 4.2 and 4.2b done by 12/02. |
+| **Design Review Presentation 2 (Milestone 4)** | 12/18/2026 | **Not Started** | Presents the UDP work as it stands on 12/18. |
 
 ---
 
@@ -79,11 +82,18 @@ This directory catalogs the weekly progress updates and status reports submitted
 |                                                                        11/18, ahead of the      |
 |                                                                        11/22 plan.              |
 |-------------------------------------------------------------------------------------------------|
-| Thanksgiving Week Holding Three        Week 11 (28%)  Active           Task 4.2b moved from     |
-| Phase 4 Tasks (4.1, 4.2, 4.2b)                                         Ryan to Hovan: one Week  |
-|                                                                        12 task per engineer.    |
-|                                                                        Tasks 4.2 and 4.2b       |
-|                                                                        depend on Task 4.1.      |
+| Thanksgiving Week Holding Three        Week 11 (28%)  Resolved         Week 12 became a break;  |
+| Phase 4 Tasks (4.1, 4.2, 4.2b)                        (Week 13)        Phase 4 moved one week   |
+|                                                                        later on 11/30. Task     |
+|                                                                        4.2b no longer waits on  |
+|                                                                        4.1. All three done by   |
+|                                                                        12/02.                   |
+|-------------------------------------------------------------------------------------------------|
+| No Slack Left in Phase 4 (Tasks 4.3    Week 13 (35%)  Active           Task 4.3 can start       |
+| to 4.6 chained; Milestone 3 on 12/20,                                  early. Task 4.4 fixes    |
+| after Design Review 2 on 12/18)                                        tested over loopback.    |
+|                                                                        Serial transport moved   |
+|                                                                        to Spring 2027.          |
 +-------------------------------------------------------------------------------------------------+
 ```
 
