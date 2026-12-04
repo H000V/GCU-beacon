@@ -286,7 +286,7 @@ flowchart LR
     * `Send` copies the frame twice, into a zeroed buffer and then through `Unchecked_Conversion`. One overlay is enough.
 
 * **Task 4.4: Bridge Egress & Ingress Task Integration**
-  * **Lead Engineer:** Praise Jibunor (Network Systems Engineer) & Hovan Hodges (Core Systems Engineer)
+  * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer), reassigned from Praise Jibunor and Hovan Hodges in the Week 13 status report (12/02/2026).
   * **Description:** Integrate bridge tasks connecting local protected topic queues to UDP transport: Egress (local sub -> wire) and Ingress (wire -> local pub).
   * **Resources Required:** Ada tasking runtime; [`src/net/beacon-bridge.ads`](../src/net/beacon-bridge.ads) and [`src/net/beacon-bridge.adb`](../src/net/beacon-bridge.adb); Visual Studio Code.
   * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026).
@@ -312,7 +312,7 @@ flowchart LR
     * Test each fix with the loopback transport and `bridge_tests` from Task 4.2b.
 
 * **Task 4.5: Implement Cross-Process UDP Publish-Receive**
-  * **Lead Engineer:** Praise Jibunor (Network Systems Engineer)
+  * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Praise Jibunor in the Week 13 status report (12/02/2026).
   * **Description:** Implement two standalone CLI executables demonstrating bidirectional typed message flow across independent OS desktop processes.
   * **Resources Required:** 2 terminal processes on host; [`demo/src/net_publisher.adb`](../demo/src/net_publisher.adb) and [`demo/src/net_subscriber.adb`](../demo/src/net_subscriber.adb); Visual Studio Code.
   * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
@@ -403,8 +403,8 @@ flowchart LR
 | **P4** | **Task 4.2** | Wire Framing & CRC-32 Unit Tests | Ryan Tomasko | 16 | 2026-11-30 | 2026-12-06 | Task 4.1 |
 | **P4** | **Task 4.2b** | In-Memory Loopback Transport & Bridge Tests | Hovan Hodges | 10 | 2026-11-30 | 2026-12-06 | Task 3.7 |
 | **P4** | **Task 4.3** | UDP Multicast Transport Tuning | Praise Jibunor | 16 | 2026-12-07 | 2026-12-13 | Task 4.1, Task 4.2 |
-| **P4** | **Task 4.4** | Bridge Egress & Ingress Task Integration | Praise Jibunor & Hovan Hodges | 18 | 2026-12-07 | 2026-12-13 | Task 3.7, Task 4.2b, Task 4.3 |
-| **P4** | **Task 4.5** | Cross-Process UDP Publish-Receive | Praise Jibunor | 18 | 2026-12-14 | 2026-12-20 | Task 4.4 |
+| **P4** | **Task 4.4** | Bridge Egress & Ingress Task Integration | Ryan Tomasko | 18 | 2026-12-07 | 2026-12-13 | Task 3.7, Task 4.2b, Task 4.3 |
+| **P4** | **Task 4.5** | Cross-Process UDP Publish-Receive | Hovan Hodges | 18 | 2026-12-14 | 2026-12-20 | Task 4.4 |
 | **P4** | **Task 4.6** | Headless Cross-Process CI Verification | Ryan Tomasko | 16 | 2026-12-14 | 2026-12-20 | Task 4.5 |
 | **P4** | **M3** | **Cross-Process UDP Demo** | **Team (All)** | **6** | **2026-12-14** | **2026-12-20** | **Task 4.5, Task 4.6** |
 | **P5** | **Task 5.1** | Serial Transport Architecture & Framing | Praise Jibunor | 22 | Spring 2027 | Spring 2027 | Task 4.6, M3 |
