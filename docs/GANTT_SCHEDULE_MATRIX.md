@@ -37,7 +37,7 @@
 | | Loopback Transport & Bridge Tests | | | | | | | | | | | | | █ | | |
 | | GNAT.Sockets UDP Multicast Transport Tuning | | | | | | | | | | | | | | █ | |
 | | Bridge Egress & Ingress Task Integration | | | | | | | | | | | | | | █ | |
-| | Implement Cross-Process UDP Publish-Receive | | | | | | | | | | | | | | | █ |
+| | Implement Cross-Process UDP Publish-Receive | | | | | | | | | | | | | | █ | |
 | | Headless Cross-Process CI Verification Test | | | | | | | | | | | | | | | █ |
 | | **Milestone 3 - Cross-Process UDP Demo** | | | | | | | | | | | | | | | ★ |
 | **P5: Serial Transport & Fall Finish** *(Green)* | Serial Transport Architecture & Stream Framing *(moved to Spring 2027)* | | | | | | | | | | | | | | | |
@@ -45,6 +45,12 @@
 | | **Milestone 4 - Design Review Presentation 2** | | | | | | | | | | | | | | | ★ |
 
 *Schedule change (11/30/2026): Week 12 (Nov 23 – Nov 29) was the Thanksgiving break, so Phase 4 and Milestone 3 moved one week later. Tasks 5.1 and 5.2 moved to Spring 2027 and will be scheduled in the end-of-fall re-plan. Design Review 2 stays on Dec 18, two days before Milestone 3.*
+
+*Schedule change (12/08/2026): Task 4.5 moved from Week 15 to Week 14, alongside Tasks 4.3 and 4.4. Its predecessor is now Task 3.7 instead of Task 4.4, and Task 4.6 follows both Task 4.4 and Task 4.5. Milestone 3 stays on Dec 20.*
+
+*Milestone change (12/08/2026): Milestone 3 has no demo meeting. The demo ships in the tagged release `v0.2.0-udp` on Dec 20.*
+
+*Spring additions (12/08/2026): Tasks 6.A–6.D (two-pass fan-out in `Publish`, a per-subscriber `Skipped` counter, `Timed_Publish`, and a per-topic delivery policy) come from the 11/20 stakeholder meeting. Like Tasks 5.1 and 5.2, they are dated in the end-of-fall re-plan.*
 
 ---
 
@@ -65,8 +71,8 @@
 | **W11** | Nov 16 – Nov 22 | Flight Telemetry Demo, Subscriber Lifecycle & Registry Lockdown, Release Tagging | **Milestone 2 (`v0.1.0-inproc`)** |
 | **W12** | Nov 23 – Nov 29 | Thanksgiving Break (no scheduled work) | — |
 | **W13** | Nov 30 – Dec 06 | 14-Byte Wire Header Representation Clauses, CRC-32 Tests & Loopback Bridge Tests | Tasks 4.1, 4.2 & 4.2b Complete |
-| **W14** | Dec 07 – Dec 13 | GNAT.Sockets UDP Multicast Tuning & Bridge Tasks Integration | Tasks 4.3 & 4.4 Complete |
-| **W15** | Dec 14 – Dec 20 | Cross-Process Dual-Terminal Publishing & Headless CI Testing (serial UART transport moved to Spring 2027) | **Milestone 4 (Design Review 2, Dec 18)**, **Milestone 3 (UDP Demo, Dec 20)** |
+| **W14** | Dec 07 – Dec 13 | GNAT.Sockets UDP Multicast Tuning, Bridge Tasks Integration & Cross-Process Dual-Terminal Publishing | Tasks 4.3, 4.4 & 4.5 Complete |
+| **W15** | Dec 14 – Dec 20 | Headless Cross-Process CI Testing & `v0.2.0-udp` Release (serial UART transport moved to Spring 2027) | **Milestone 4 (Design Review 2, Dec 18)**, **Milestone 3 (UDP Demo & `v0.2.0-udp` Release, Dec 20)** |
 
 ---
 
@@ -108,8 +114,10 @@ gantt
     Loopback Transport & Bridge Tests              :done, p4_2b, 2026-11-30, 2026-12-06
     GNAT.Sockets UDP Multicast Transport Tuning    :p4_3, 2026-12-07, 2026-12-13
     Bridge Egress & Ingress Task Integration       :p4_4, 2026-12-07, 2026-12-13
-    Implement Cross-Process UDP Publish-Receive    :p4_5, 2026-12-14, 2026-12-20
+    %% Task 4.5 moved one week earlier, to Week 14 (12/08/2026).
+    Implement Cross-Process UDP Publish-Receive    :p4_5, 2026-12-07, 2026-12-13
     Headless Cross-Process CI Verification Test    :p4_6, 2026-12-14, 2026-12-20
+    %% Milestone 3 has no demo meeting: the demo ships in the v0.2.0-udp tagged release (12/08/2026).
     Milestone 3 - Cross-Process UDP Demo           :milestone, m3, 2026-12-20, 0d
 
     %% Tasks 5.1 and 5.2 (serial transport) moved to Spring 2027, dated in the end-of-fall re-plan.

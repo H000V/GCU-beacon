@@ -65,7 +65,168 @@ One writer per topic instantiation. `Create_Publisher` refuses a second.
 Fan-out is per subscriber in registration order, one protected call
 each; there is no global lock across subscribers, so a blocked Reliable
 subscriber holds up publication to the ones after it. Keep Reliable
-subscribers first if that matters, or use `Try_Publish`.
+subscribers first if that matters, or use `Try_Publish`. The two-pass
+fan-out planned for spring 2027 (Task 6.A) removes this caveat.
+
+## Policies, delivery modes and publish forms
+
+Three choices fix what happens to a message, one from each row:
+
+| Choice | Set per | Options |
+| :--- | :--- | :--- |
+| Policy | topic | Partial, All-or-nothing |
+| Delivery mode | subscriber | `Reliable`, `Best_Effort` |
+| Publish form | call | `Publish`, `Try_Publish`, `Timed_Publish` |
+
+That makes 2 × 2 × 3 = 12 combinations, and each one has a defined
+meaning below. There are no other knobs. One topic can mix both
+delivery modes, so read the row for each of its subscribers.
+
+Beacon implements Partial with `Publish` and `Try_Publish` today.
+`Timed_Publish` (Task 6.C) and All-or-nothing (Task 6.D) are planned
+for spring 2027, and this section is their specification. The axes
+come from the 11/20/2026 meeting with AdaCore
+([notes](docs/STAKEHOLDER_MEETING_2026_11_20.md)).
+
+A subscriber *has room* when its queue can take the message now: a
+Reliable queue that is not full, or any Best_Effort queue (a full one
+overwrites its oldest message and counts it in `Dropped`). A message is
+*skipped* for a subscriber when the publish form gives up on it:
+nothing is queued, so a skip is not a drop. `Delivered` is the out
+parameter of `Try_Publish` and `Timed_Publish`.
+
+| Policy, mode | `Publish` | `Try_Publish` | `Timed_Publish` |
+| :--- | :--- | :--- | :--- |
+| Partial, Reliable | 1. Waits for room, always queued | 2. Queued if room, else skipped | 3. Waits for room until the deadline, then skipped |
+| Partial, Best_Effort | 4. Queued at once | 5. Queued at once | 6. Queued at once |
+| All-or-nothing, Reliable | 7. Waits until every Reliable subscriber has room, then queued to all | 8. Queued to all if every Reliable subscriber has room, else to none | 9. As 7 until the deadline, then queued to none |
+| All-or-nothing, Best_Effort | 10. Queued with the others | 11. Queued only if queued to all | 12. Queued only if queued to all by the deadline |
+
+### Partial
+
+Each subscriber is handled on its own. A subscriber that cannot take
+the message misses it, and the others still get it. This is the only
+policy today.
+
+1. **Partial, Reliable, `Publish`.** Waits until this subscriber has
+   room, then queues the message. Never skipped, never dropped. Today
+   the waits happen in registration order, so subscribers after a full
+   one wait too. With the two-pass fan-out (Task 6.A), the others get
+   the message first and `Publish` then waits only on the full ones.
+2. **Partial, Reliable, `Try_Publish`.** Never blocks. Queued if this
+   subscriber has room. If it is full, it is skipped and `Delivered` is
+   False; the other subscribers are not affected. The `Skipped` counter
+   (Task 6.B) will record which subscriber missed the message.
+3. **Partial, Reliable, `Timed_Publish`** (Task 6.C). Waits for room
+   like `Publish`, but only until one absolute deadline shared by the
+   whole fan-out. A subscriber still full at the deadline is skipped and
+   `Delivered` is False, as in 2. A deadline already past behaves like
+   `Try_Publish`.
+4. **Partial, Best_Effort, `Publish`.** Never blocks. Always queued; a
+   full queue overwrites its oldest message and `Dropped` counts it.
+5. **Partial, Best_Effort, `Try_Publish`.** As 4. A Best_Effort
+   subscriber never makes `Delivered` False.
+6. **Partial, Best_Effort, `Timed_Publish`** (Task 6.C). As 4. The
+   deadline never applies to a Best_Effort subscriber.
+
+### All-or-nothing
+
+The topic queues each message to every subscriber or to none (Task
+6.D). Best_Effort subscribers always have room, so only Reliable
+subscribers can hold a message back. This is for topics whose
+subscribers must stay in step, such as the four motors of a drone: no
+motor may act on a command the others never got.
+
+7. **All-or-nothing, Reliable, `Publish`.** Waits until every Reliable
+   subscriber has room, then queues the message to all subscribers in
+   one pass. Every message is still delivered, as in 1, but it is not
+   queued anywhere while a Reliable subscriber is still full.
+8. **All-or-nothing, Reliable, `Try_Publish`.** Never blocks. If every
+   Reliable subscriber has room, the message is queued to all and
+   `Delivered` is True. If any is full, it is queued to none and
+   `Delivered` is False. Delivery is never partial.
+9. **All-or-nothing, Reliable, `Timed_Publish`.** As 7, but only until
+   the deadline. If a Reliable subscriber is still full then, the
+   message is queued to none and `Delivered` is False.
+10. **All-or-nothing, Best_Effort, `Publish`.** Queued in the same pass
+    as the others, once every Reliable subscriber has room. A full
+    queue overwrites its oldest message, as in 4.
+11. **All-or-nothing, Best_Effort, `Try_Publish`.** Queued only when
+    the message goes to every subscriber. When it goes to none, nothing
+    is queued and nothing is overwritten, so `Dropped` does not change.
+12. **All-or-nothing, Best_Effort, `Timed_Publish`.** As 11, with the
+    deadline of 9.
+
+### In every cell
+
+- Each subscriber receives messages in the order they were published.
+  There is one writer, so no publish form reorders them; Best_Effort
+  may lose the oldest, never reorder.
+- A Reliable subscriber's `Dropped` is always 0. A skipped message was
+  never queued, so it is not a drop. Task 6.B defines how a skip, and a
+  message queued to none, show in the `Skipped` counter.
+- All-or-nothing needs no lock across the queues. Subscribers only
+  remove messages and there is one writer, so a queue that has room
+  keeps it until the writer pushes. "Check every Reliable queue, then
+  push to all" is therefore safe, as long as the topic's one
+  `Publisher` is used from one task.
+- `Publish` and `Try_Publish` work under Jorvik with both policies.
+  `Timed_Publish` needs a timed entry call, which Jorvik forbids, so it
+  lives in `Beacon.Topic.Timed`. On Jorvik, use the periodic
+  `Try_Publish` pattern in the next section.
+
+## Stuck subscribers and watchdogs
+
+A Reliable subscriber that stops reading fills its queue, and `Publish`
+then blocks. That is the contract, not a fault: the stalled publisher
+is the visible sign of a broken reader. Beacon reports a full Reliable
+subscriber only to `Try_Publish` (and, from Task 6.C, `Timed_Publish`),
+as `Delivered = False`. What to do about it is the application's
+decision, so the library has no watchdog:
+
+- A watchdog task inside Beacon could see a stuck publisher but not
+  free it. Freeing it means aborting the publisher (Jorvik forbids
+  `abort`) or discarding the message, which lets a Reliable subscriber
+  lose one and quietly breaks `Dropped = 0`.
+- Beacon never removes a dead subscriber. The registry is locked after
+  the first publish, and that lock is what lets the fan-out walk the
+  table without a lock of its own.
+
+A publisher that must not stall does not call `Publish`. On a full
+runtime it calls `Timed_Publish` (Task 6.C) or `Try_Publish`. Under
+Jorvik there is no `Timed_Publish`. The pattern is a periodic task
+that calls `Try_Publish` once per period and counts consecutive
+failures; the period is the timeout:
+
+```ada
+task body Attitude_Publisher is
+   use Ada.Real_Time;
+   Period    : constant Time_Span := Milliseconds (10);
+   Limit     : constant := 5;   --  50 ms without full delivery
+   Next      : Time := Clock;
+   Failures  : Natural := 0;
+   Delivered : Boolean;
+begin
+   loop
+      delay until Next;
+      Next := Next + Period;
+      Attitude.Try_Publish (Pub, Read_Attitude, Delivered);
+      if Delivered then
+         Failures := 0;
+      elsif Failures < Limit then
+         Failures := Failures + 1;
+         if Failures = Limit then
+            Enter_Safe_Mode;   --  the application's policy, not Beacon's
+         end if;
+      end if;
+   end loop;
+end Attitude_Publisher;
+```
+
+`Pub`, `Read_Attitude` and `Enter_Safe_Mode` belong to the application.
+The count stops at `Limit`, so the reaction runs once per outage and
+`Failures` cannot overflow. With the `Skipped` counter (Task 6.B), the
+reaction can also find which subscriber stopped reading.
 
 ## The registry
 
@@ -138,8 +299,9 @@ representation clause.
 
 - Dynamic discovery. Topics are generic instantiations; participants
   are configured, not found.
-- QoS beyond the two modes. No deadlines, no history depth per reader,
-  no ownership.
+- QoS beyond the policies, delivery modes and publish forms above. No
+  DDS deadline QoS (the deadline of `Timed_Publish` bounds one call),
+  no history depth per reader, no ownership.
 - Retransmission. A reliable transport over UDP is a project in itself;
   do the honest measurement first.
 - An embedded network transport. `BEACON_NETWORK=no` gives the core,
@@ -151,6 +313,7 @@ representation clause.
 - A `Receive` with a timeout in the core. It needs a `select ... or
   delay`, which Jorvik forbids (`No_Select_Statements`), so it lives in
   the child package `Beacon.Topic.Timed`, for full runtimes only.
+  `Timed_Publish` (Task 6.C) goes there for the same reason.
 - Ravenscar. The protected queue has two entries (`Push` and `Pop`) and
   Ravenscar allows one per protected object.
 - ZFP support for `Beacon.Topic`. Use `Beacon.Queue` directly there.

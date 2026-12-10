@@ -85,12 +85,12 @@ The note-taker's reading of the three axes (to confirm against Olivier's excerpt
 
 ## Action Items
 
-- [ ] Add `Timed_Publish` in `Beacon.Topic.Timed`, with one absolute deadline for the whole fan-out
-- [ ] Add two-pass fan-out to `Publish`, then remove the subscriber-order caveat from `ARCHITECTURE.md`
-- [ ] Add a `Skipped` counter per subscriber
-- [ ] Settle Open Decision 1 by making partial vs. all-or-nothing a **topic-level** policy
-- [ ] Write the 2×2×3 policy / delivery mode / publish form table in `ARCHITECTURE.md`, with every cell described
-- [ ] Document the Jorvik watchdog pattern (periodic `Try_Publish` plus a consecutive-failure count) and keep watchdogs out of the library
+- [ ] Add `Timed_Publish` in `Beacon.Topic.Timed`, with one absolute deadline for the whole fan-out *(Spring 2027: Task 6.C, added 12/08/2026)*
+- [ ] Add two-pass fan-out to `Publish`, then remove the subscriber-order caveat from `ARCHITECTURE.md` *(Spring 2027: Task 6.A, added 12/08/2026)*
+- [ ] Add a `Skipped` counter per subscriber *(Spring 2027: Task 6.B, added 12/08/2026)*
+- [ ] Settle Open Decision 1 by making partial vs. all-or-nothing a **topic-level** policy *(Spring 2027: Task 6.D, added 12/08/2026)*
+- [x] Write the 2×2×3 policy / delivery mode / publish form table in `ARCHITECTURE.md`, with every cell described *(done 12/08/2026: "Policies, delivery modes and publish forms")*
+- [x] Document the Jorvik watchdog pattern (periodic `Try_Publish` plus a consecutive-failure count) and keep watchdogs out of the library *(done 12/08/2026: "Stuck subscribers and watchdogs" in `ARCHITECTURE.md`)*
 - [ ] Optional: a bounded dynamic registry, only with a non-blocking protected object and generation counters (or no slot reuse); otherwise keep the registry frozen and design for extension later
 - [ ] Optional stretch goal: reliable egress over UDP, only if the main scope is finished early
 - [ ] Waiting on Olivier: excerpts from his assistant discussion

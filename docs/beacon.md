@@ -176,7 +176,7 @@
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 3.4.
-    * *Successors:* Task 3.6, Task 4.4.
+    * *Successors:* Task 3.6, Task 4.4, Task 4.5.
   * **Added 11/06/2026 from the code review** (items U-1 and U-2 in [`UNSCHEDULED_CHANGES_REPORT.md`](UNSCHEDULED_CHANGES_REPORT.md)):
     * **Registry lockdown (FR-07, Open Decision #2):** add a package-level `Locked` flag, set by the first `Publish` or `Try_Publish`, an `Is_Locked` query, and `Pre => not Is_Locked` on `Create_Subscriber`. This keeps design rule 4 (static configuration) and makes the "register before any `Publish`" rule checkable.
     * **Unregister (Open Decision #4):** add `Delete_Subscriber (S : in out Subscriber)` with `Pre => Is_Registered (S) and then not Is_Locked`. It removes `S` from the registry and closes the gap. It works only before the first `Publish`: the lock never clears, so once it is set, subscribers live until the program ends. (Changed 11/16/2026 from "startup and shutdown only", which the permanent lock rules out. Shutdown cleanup for the bridge is the library-level egress subscriber in Task 4.4.)
@@ -197,6 +197,8 @@
 ### Phase 4: Wire Protocol & UDP Prototype (Weeks 13–15: Nov 30 – Dec 20, 2026)
 
 **Schedule change (11/30/2026):** Week 12 (Nov 23 – Nov 29) was the Thanksgiving break, so every Phase 4 task and Milestone 3 moved one week later. Tasks 5.1 and 5.2 moved to Spring 2027 and will be scheduled in the end-of-fall re-plan. Design Review 2 stays on Dec 18.
+
+**Schedule change (12/08/2026):** Task 4.5 moved one week earlier, from Week 15 (Dec 14 – Dec 20) to Week 14 (Dec 07 – Dec 13), so it runs alongside Tasks 4.3 and 4.4. Its predecessor changed from Task 4.4 to Task 3.7, and Task 4.6 now follows both Task 4.4 and Task 4.5. Milestone 4 now also follows Task 4.5, so Design Review 2 can show the finished two-process demo. Milestone 3 stays on Dec 20.
 
 * **Task 4.1: Wire Header Representation Clauses Layout**
   * **Lead Engineer:** Praise Jibunor (Network Systems Engineer)
@@ -261,7 +263,7 @@
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 3.7, Task 4.2b, Task 4.3.
-    * *Successors:* Task 4.5.
+    * *Successors:* Task 4.6, Milestone 4. (Task 4.5 until 12/08/2026.)
   * **⚠ Code Review Changes Required (11/06/2026):** in [`src/net/beacon-bridge.adb`](../src/net/beacon-bridge.adb):
     * **Registration race (bug):** `Create_Subscriber` and `Create_Publisher` run after the `accept Start` finishes, so they run alongside the caller. `Start_Egress` returns before the egress subscriber is registered. This breaks the "register before any `Publish`, from one task" rule:
       * `net_publisher` can lose its first readings;
@@ -282,30 +284,32 @@
 * **Task 4.5: Implement Cross-Process UDP Publish-Receive**
   * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Praise Jibunor in the Week 13 status report (12/02/2026).
   * **Resources Required:** 2 terminal processes on host; [`demo/src/net_publisher.adb`](../demo/src/net_publisher.adb) and [`demo/src/net_subscriber.adb`](../demo/src/net_subscriber.adb); Visual Studio Code.
-  * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
+  * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026; was Dec 14 – Dec 20, 2026; moved 12/08/2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.4.
-    * *Successors:* Task 4.6, Milestone 3.
+    * *Predecessors:* Task 3.7. (Task 4.4 until 12/08/2026. The demos build on the bridge and UDP transport as they are now, which register safely since Task 3.7, so this task does not wait for the Task 4.3 and 4.4 fixes.)
+    * *Successors:* Task 4.6, Milestone 3, Milestone 4.
+  * **Coordination with Task 4.4 (12/08/2026):** both tasks run in Week 14, and Task 4.4 changes the bridge interface: the egress `Mode` moves from `Start_Egress` to a generic formal of `Beacon.Bridge`. If Task 4.4 lands after the demos, it updates the demo calls in the same change, so CI stays green. If it lands first, the demos use the new interface.
 
 * **Task 4.6: Headless Cross-Process CI Verification Test**
-  * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer)
+  * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Ryan Tomasko on 12/08/2026.
   * **Resources Required:** GitHub Actions Ubuntu/Windows runners; bash/PowerShell automation scripts; [`.github/workflows/ci.yml`](../.github/workflows/ci.yml); Visual Studio Code.
   * **Time Needed:** 16 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.5.
+    * *Predecessors:* Task 4.4, Task 4.5. (Task 4.5 only until 12/08/2026. Task 4.5 no longer follows Task 4.4, and this step asserts on the counters Task 4.4 adds.)
     * *Successors:* Task 5.1, Milestone 3.
   * **⚠ Code Review Changes Required (11/06/2026):** the current CI UDP step (`grep -q "done, 200 readings"`) can fail intermittently. The cause is the Task 4.4 registration race (the first readings are published before the egress subscriber exists), not UDP loss. Land the Task 4.4 fix first, then assert on the counters (`Sequence_Gaps`, rejected frames, and the new ingress-drop counter), not on a fixed total.
 
 * **Milestone 3: Cross-Process UDP Demo**
   * **Lead Engineer:** Full Team
-  * **Resources Required:** Visual Studio Code; Google Meet.
+  * **Resources Required:** Git version control; GitHub Releases; Visual Studio Code.
   * **Time Needed:** 6 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 4.5, Task 4.6.
     * *Successors:* Task 5.1 (Spring 2027).
+  * **Milestone change (12/08/2026):** Milestone 3 was planned as a live demonstration over Google Meet. No meeting is held now: the demo, the two-process publisher and subscriber from Task 4.5, ships in a tagged release. The release is the annotated tag `v0.2.0-udp` on the commit that sets the three crate versions to `0.2.0-udp`, created only after the full CI workflow (including the Task 4.6 cross-process step) passes on that commit, and published as a GitHub pre-release with release notes in [`CHANGELOG.md`](../CHANGELOG.md), as for `v0.1.0-inproc` (Task 3.6). The next commit moves the crates to `0.3.0-dev`.
 
 ---
 
@@ -335,9 +339,56 @@
   * **Time Needed:** 8 hours | **Duration:** 4 days (Dec 14 – Dec 18, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.4.
+    * *Predecessors:* Task 4.4, Task 4.5.
     * *Successors:* Spring Semester (Phase 6: SPARK Silver Proof & Alire Distribution).
   * **Schedule note (11/30/2026, replaces the 11/06 note):** Milestone 3 now ends on Dec 20, two days after this presentation, so Milestone 4 follows Task 4.4. It presents the UDP work (Tasks 4.5 and 4.6) as it stands on Dec 18, and the serial transport as planned for spring.
+  * **Schedule note (12/08/2026):** Task 4.5 moved to Week 14 (Dec 07 – Dec 13), so Milestone 4 now also follows it and presents the finished two-process demo. Task 4.6 is still shown as it stands on Dec 18.
+
+---
+
+### Phase 6 Additions (Spring 2027): Publish API Work from the 11/20 Stakeholder Meeting
+
+**Added 12/08/2026.** These four tasks come from the action items of the 11/20/2026 meeting with Olivier Henley (AdaCore), recorded in [`STAKEHOLDER_MEETING_2026_11_20.md`](STAKEHOLDER_MEETING_2026_11_20.md). The table of policies, delivery modes and publish forms in [`ARCHITECTURE.md`](../ARCHITECTURE.md), written the same day, specifies the behavior they build. The tasks are lettered so they do not clash with the P6.1–P6.5 sections of [`beacon.gantt`](beacon.gantt). Tasks 6.A and 6.B are independent, Task 6.C needs both, and Task 6.D needs all three. Leads, hours and dates are set in the end-of-fall re-plan.
+
+* **Task 6.A: Two-Pass Fan-Out in `Publish`**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Resources Required:** [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_tests.adb`](../tests/src/topic_tests.adb) and [`tests/src/topic_soak_tests.adb`](../tests/src/topic_soak_tests.adb); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* None.
+    * *Successors:* Task 6.C, Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add two-pass fan-out to `Publish`, then remove the subscriber-order caveat from `ARCHITECTURE.md`."
+
+* **Task 6.B: Per-Subscriber `Skipped` Counter**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Resources Required:** [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_tests.adb`](../tests/src/topic_tests.adb); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* None.
+    * *Successors:* Task 6.C, Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add a `Skipped` counter per subscriber."
+
+* **Task 6.C: `Timed_Publish` with One Deadline**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Resources Required:** [`src/beacon-topic-timed.ads`](../src/beacon-topic-timed.ads) and [`src/beacon-topic-timed.adb`](../src/beacon-topic-timed.adb); [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_timed_tests.adb`](../tests/src/topic_timed_tests.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* Task 6.A, Task 6.B.
+    * *Successors:* Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add `Timed_Publish` in `Beacon.Topic.Timed`, with one absolute deadline for the whole fan-out."
+
+* **Task 6.D: Per-Topic Delivery Policy (Partial or All-or-Nothing)**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Resources Required:** [`src/beacon.ads`](../src/beacon.ads); [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`src/beacon-topic-timed.adb`](../src/beacon-topic-timed.adb); [`tests/src/`](../tests/src); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); [`ARCHITECTURE.md`](../ARCHITECTURE.md); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* Task 6.A, Task 6.B, Task 6.C.
+    * *Successors:* None yet; set in the end-of-fall re-plan.
+  * **Source:** 11/20/2026 meeting action item "Settle Open Decision 1 by making partial vs. all-or-nothing a **topic-level** policy."
 
 ---
 
@@ -359,16 +410,20 @@
 | | Task 3.4 | Zero-Heap & Embedded Jorvik Audit | Hovan Hodges | 24 hrs | Nov 09 – Nov 15 | Task 3.3 | Task 3.5, 3.7 |
 | | Task 3.5 | Expand Flight Telemetry Demo | Praise Jibunor | 20 hrs | Nov 16 – Nov 22 | Task 3.3, 3.4 | Task 3.6, M2 |
 | | Task 3.6 | Tag In-Process Release v0.1.0-inproc | Hovan Hodges / Team | 14 hrs | Nov 16 – Nov 22 | Task 3.5, 3.7 | Task 4.1, M2 |
-| | Task 3.7 | Subscriber Lifecycle & Registry Lockdown | Hovan Hodges | 12 hrs | Nov 16 – Nov 22 | Task 3.4 | Task 3.6, 4.4 |
+| | Task 3.7 | Subscriber Lifecycle & Registry Lockdown | Hovan Hodges | 12 hrs | Nov 16 – Nov 22 | Task 3.4 | Task 3.6, 4.4, 4.5 |
 | | **Milestone 2** | **In-Process Backend Demo** | **Full Team** | **4 hrs** | **Nov 16 – Nov 22** | **Task 3.5, 3.6** | **Task 4.1** |
 | **Phase 4** | Task 4.1 | Wire Header Representation Clauses Layout | Praise Jibunor | 18 hrs | Nov 30 – Dec 06 | Task 3.6, M2 | Task 4.2, 4.3 |
 | | Task 4.2 | Wire Framing & CRC-32 Unit Test Suite | Ryan Tomasko | 16 hrs | Nov 30 – Dec 06 | Task 4.1 | Task 4.3 |
 | | Task 4.2b | In-Memory Loopback Transport & Bridge Tests | Hovan Hodges | 10 hrs | Nov 30 – Dec 06 | Task 3.7 | Task 4.4 |
 | | Task 4.3 | GNAT.Sockets UDP Multicast Transport Tuning | Praise Jibunor | 16 hrs | Dec 07 – Dec 13 | Task 4.1, 4.2 | Task 4.4 |
-| | Task 4.4 | Bridge Egress & Ingress Task Integration | Ryan Tomasko | 18 hrs | Dec 07 – Dec 13 | Task 3.7, 4.2b, 4.3 | Task 4.5 |
-| | Task 4.5 | Implement Cross-Process UDP Publish-Receive | Hovan Hodges | 18 hrs | Dec 14 – Dec 20 | Task 4.4 | Task 4.6, M3 |
-| | Task 4.6 | Headless Cross-Process CI Verification Test | Ryan Tomasko | 16 hrs | Dec 14 – Dec 20 | Task 4.5 | Task 5.1, M3 |
+| | Task 4.4 | Bridge Egress & Ingress Task Integration | Ryan Tomasko | 18 hrs | Dec 07 – Dec 13 | Task 3.7, 4.2b, 4.3 | Task 4.6, M4 |
+| | Task 4.5 | Implement Cross-Process UDP Publish-Receive | Hovan Hodges | 18 hrs | Dec 07 – Dec 13 | Task 3.7 | Task 4.6, M3, M4 |
+| | Task 4.6 | Headless Cross-Process CI Verification Test | Hovan Hodges | 16 hrs | Dec 14 – Dec 20 | Task 4.4, 4.5 | Task 5.1, M3 |
 | | **Milestone 3** | **Cross-Process UDP Demo** | **Full Team** | **6 hrs** | **Dec 14 – Dec 20** | **Task 4.5, Task 4.6** | **Task 5.1 (Spring 2027)** |
 | **Phase 5** | Task 5.1 | Serial Transport Architecture & Stream Framing | Praise Jibunor | 22 hrs | Spring 2027 (re-plan) | Task 4.6, M3 | Task 5.2 |
 | | Task 5.2 | Serial Virtual Port Loopback & Recovery Tests | Ryan Tomasko & Praise Jibunor | 18 hrs | Spring 2027 (re-plan) | Task 5.1 | Spring 2027 |
-| | **Milestone 4** | **Design Review Presentation 2** | **Full Team** | **8 hrs** | **Dec 14 – Dec 18** | **Task 4.4** | **Spring 2027** |
+| | **Milestone 4** | **Design Review Presentation 2** | **Full Team** | **8 hrs** | **Dec 14 – Dec 18** | **Task 4.4, 4.5** | **Spring 2027** |
+| **Phase 6** | Task 6.A | Two-Pass Fan-Out in `Publish` | TBD (re-plan) | TBD | Spring 2027 (re-plan) | None | Task 6.C, 6.D |
+| | Task 6.B | Per-Subscriber `Skipped` Counter | TBD (re-plan) | TBD | Spring 2027 (re-plan) | None | Task 6.C, 6.D |
+| | Task 6.C | `Timed_Publish` with One Deadline | TBD (re-plan) | TBD | Spring 2027 (re-plan) | Task 6.A, 6.B | Task 6.D |
+| | Task 6.D | Per-Topic Delivery Policy | TBD (re-plan) | TBD | Spring 2027 (re-plan) | Task 6.A, 6.B, 6.C | Re-plan |

@@ -202,7 +202,7 @@ flowchart LR
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 3.4.
-    * *Successors:* Task 3.6, Task 4.4.
+    * *Successors:* Task 3.6, Task 4.4, Task 4.5.
   * **Added 11/06/2026 from the code review** (items U-1 and U-2 in [`UNSCHEDULED_CHANGES_REPORT.md`](UNSCHEDULED_CHANGES_REPORT.md)):
     * **Registry lockdown (FR-07, Open Decision #2):** add a package-level `Locked` flag, set by the first `Publish` or `Try_Publish`, an `Is_Locked` query, and `Pre => not Is_Locked` on `Create_Subscriber`. This keeps design rule 4 (static configuration) and makes the "register before any `Publish`" rule checkable.
     * **Unregister (Open Decision #4):** add `Delete_Subscriber (S : in out Subscriber)` with `Pre => Is_Registered (S) and then not Is_Locked`. It removes `S` from the registry and closes the gap. It works only before the first `Publish`: the lock never clears, so once it is set, subscribers live until the program ends. (Changed 11/16/2026 from "startup and shutdown only", which the permanent lock rules out. Shutdown cleanup for the bridge is the library-level egress subscriber in Task 4.4.)
@@ -224,6 +224,8 @@ flowchart LR
 ### Phase 4: Wire Protocol & UDP Prototype (Weeks 13–15: Nov 30 – Dec 20, 2026)
 
 **Schedule change (11/30/2026):** Week 12 (Nov 23 – Nov 29) was the Thanksgiving break, so every Phase 4 task and Milestone 3 moved one week later. Tasks 5.1 and 5.2 moved to Spring 2027 and will be scheduled in the end-of-fall re-plan. Design Review 2 stays on Dec 18.
+
+**Schedule change (12/08/2026):** Task 4.5 moved one week earlier, from Week 15 (Dec 14 – Dec 20) to Week 14 (Dec 07 – Dec 13), so it runs alongside Tasks 4.3 and 4.4. Its predecessor changed from Task 4.4 to Task 3.7, and Task 4.6 now follows both Task 4.4 and Task 4.5. Milestone 4 now also follows Task 4.5, so Design Review 2 can show the finished two-process demo. Milestone 3 stays on Dec 20.
 
 * **Task 4.1: Wire Header Representation Clauses Layout**
   * **Lead Engineer:** Praise Jibunor (Network Systems Engineer)
@@ -293,7 +295,7 @@ flowchart LR
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 3.7, Task 4.2b, Task 4.3.
-    * *Successors:* Task 4.5.
+    * *Successors:* Task 4.6, Milestone 4. (Task 4.5 until 12/08/2026.)
   * **⚠ Code Review Changes Required (11/06/2026):** in [`src/net/beacon-bridge.adb`](../src/net/beacon-bridge.adb):
     * **Registration race (bug):** `Create_Subscriber` and `Create_Publisher` run after the `accept Start` finishes, so they run alongside the caller. `Start_Egress` returns before the egress subscriber is registered. This breaks the "register before any `Publish`, from one task" rule:
       * `net_publisher` can lose its first readings;
@@ -315,32 +317,34 @@ flowchart LR
   * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Praise Jibunor in the Week 13 status report (12/02/2026).
   * **Description:** Implement two standalone CLI executables demonstrating bidirectional typed message flow across independent OS desktop processes.
   * **Resources Required:** 2 terminal processes on host; [`demo/src/net_publisher.adb`](../demo/src/net_publisher.adb) and [`demo/src/net_subscriber.adb`](../demo/src/net_subscriber.adb); Visual Studio Code.
-  * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
+  * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026; was Dec 14 – Dec 20, 2026; moved 12/08/2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.4.
-    * *Successors:* Task 4.6, Milestone 3.
+    * *Predecessors:* Task 3.7. (Task 4.4 until 12/08/2026. The demos build on the bridge and UDP transport as they are now, which register safely since Task 3.7, so this task does not wait for the Task 4.3 and 4.4 fixes.)
+    * *Successors:* Task 4.6, Milestone 3, Milestone 4.
+  * **Coordination with Task 4.4 (12/08/2026):** both tasks run in Week 14, and Task 4.4 changes the bridge interface: the egress `Mode` moves from `Start_Egress` to a generic formal of `Beacon.Bridge`. If Task 4.4 lands after the demos, it updates the demo calls in the same change, so CI stays green. If it lands first, the demos use the new interface.
 
 * **Task 4.6: Headless Cross-Process CI Verification Test**
-  * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer)
+  * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Ryan Tomasko on 12/08/2026.
   * **Description:** Author automated GitHub Actions CI step executing cross-process publisher and subscriber binaries, asserting 0 dropped frames and 0 sequence gaps.
   * **Resources Required:** GitHub Actions Ubuntu/Windows runners; bash/PowerShell automation scripts; [`.github/workflows/ci.yml`](../.github/workflows/ci.yml); Visual Studio Code.
   * **Time Needed:** 16 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.5.
+    * *Predecessors:* Task 4.4, Task 4.5. (Task 4.5 only until 12/08/2026. Task 4.5 no longer follows Task 4.4, and this step asserts on the counters Task 4.4 adds.)
     * *Successors:* Task 5.1, Milestone 3.
   * **⚠ Code Review Changes Required (11/06/2026):** the current CI UDP step (`grep -q "done, 200 readings"`) can fail intermittently. The cause is the Task 4.4 registration race (the first readings are published before the egress subscriber exists), not UDP loss. Land the Task 4.4 fix first, then assert on the counters (`Sequence_Gaps`, rejected frames, and the new ingress-drop counter), not on a fixed total.
 
 * **Milestone 3: Cross-Process UDP Demo**
   * **Lead Engineer:** Full Engineering Team
-  * **Description:** Live demonstration of multi-process typed UDP multicast communication with simulated packet loss detection.
-  * **Resources Required:** Visual Studio Code; Google Meet.
+  * **Description:** Demo of typed UDP multicast communication between processes, with simulated packet loss detection, delivered as the tagged release `v0.2.0-udp`. No meeting is held to show it.
+  * **Resources Required:** Git version control; GitHub Releases; Visual Studio Code.
   * **Time Needed:** 6 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
     * *Predecessors:* Task 4.5, Task 4.6.
     * *Successors:* Task 5.1 (Spring 2027).
+  * **Milestone change (12/08/2026):** Milestone 3 was planned as a live demonstration over Google Meet. No meeting is held now: the demo, the two-process publisher and subscriber from Task 4.5, ships in a tagged release. The release is the annotated tag `v0.2.0-udp` on the commit that sets the three crate versions to `0.2.0-udp`, created only after the full CI workflow (including the Task 4.6 cross-process step) passes on that commit, and published as a GitHub pre-release with release notes in [`CHANGELOG.md`](../CHANGELOG.md), as for `v0.1.0-inproc` (Task 3.6). The next commit moves the crates to `0.3.0-dev`.
 
 ---
 
@@ -373,9 +377,60 @@ flowchart LR
   * **Time Needed:** 8 hours | **Duration:** 4 days (Dec 14 – Dec 18, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
-    * *Predecessors:* Task 4.4.
+    * *Predecessors:* Task 4.4, Task 4.5.
     * *Successors:* Spring Semester (Phase 6: SPARK Silver Proof & Alire Distribution).
   * **Schedule note (11/30/2026, replaces the 11/06 note):** Milestone 3 now ends on Dec 20, two days after this presentation, so Milestone 4 follows Task 4.4. It presents the UDP work (Tasks 4.5 and 4.6) as it stands on Dec 18, and the serial transport as planned for spring.
+  * **Schedule note (12/08/2026):** Task 4.5 moved to Week 14 (Dec 07 – Dec 13), so Milestone 4 now also follows it and presents the finished two-process demo. Task 4.6 is still shown as it stands on Dec 18.
+
+---
+
+### Phase 6 Additions (Spring 2027): Publish API Work from the 11/20 Stakeholder Meeting
+
+**Added 12/08/2026.** These four tasks come from the action items of the 11/20/2026 meeting with Olivier Henley (AdaCore), recorded in [`STAKEHOLDER_MEETING_2026_11_20.md`](STAKEHOLDER_MEETING_2026_11_20.md). The table of policies, delivery modes and publish forms in [`ARCHITECTURE.md`](../ARCHITECTURE.md), written the same day, specifies the behavior they build; the cell numbers below refer to it. The tasks are lettered so they do not clash with the P6.1–P6.5 sections of [`beacon.gantt`](beacon.gantt). Tasks 6.A and 6.B are independent, Task 6.C needs both, and Task 6.D needs all three. Leads, hours and dates are set in the end-of-fall re-plan.
+
+* **Task 6.A: Two-Pass Fan-Out in `Publish`**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Description:** Make `Publish` deliver in two passes: a non-blocking `Try_Push` to every subscriber, then a blocking `Push` only on the Reliable subscribers that were full. Subscribers with room then get each message even when one registered before them is stuck, and each subscriber still sees messages in order because there is one writer (cell 1). Done when a test with a stuck Reliable subscriber registered first shows that the later subscribers still receive every message, the soak test and the Jorvik build still pass, and the "Keep Reliable subscribers first" caveat is removed from `ARCHITECTURE.md` and from the `Publish` comment in `beacon-topic.ads`.
+  * **Resources Required:** [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_tests.adb`](../tests/src/topic_tests.adb) and [`tests/src/topic_soak_tests.adb`](../tests/src/topic_soak_tests.adb); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* None.
+    * *Successors:* Task 6.C, Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add two-pass fan-out to `Publish`, then remove the subscriber-order caveat from `ARCHITECTURE.md`."
+
+* **Task 6.B: Per-Subscriber `Skipped` Counter**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Description:** Add `Skipped (S)`, next to `Dropped (S)`: the number of messages a publish form skipped for subscriber `S`, because it was a full Reliable subscriber when `Try_Publish` ran (cell 2) or, after Task 6.C, still full at a `Timed_Publish` deadline (cell 3). Count it inside the protected queue, where `Try_Push` refuses the message, and saturate at `Natural'Last` as `Dropped` does. Today a skip is reported only to the publisher, as `Delivered = False`, with no record of which subscriber missed the message. The counter lets an application's watchdog find the stuck subscriber and lets tests assert on it. `Dropped` stays 0 for Reliable subscribers. Done when tests check exact `Skipped` counts for full and non-full subscribers of both modes, and the Jorvik build passes.
+  * **Resources Required:** [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_tests.adb`](../tests/src/topic_tests.adb); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* None.
+    * *Successors:* Task 6.C, Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add a `Skipped` counter per subscriber."
+
+* **Task 6.C: `Timed_Publish` with One Deadline**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Description:** Add `Timed_Publish (P, Msg, Deadline, Delivered)` to `Beacon.Topic.Timed`, next to the timed `Receive`, with `Deadline : Ada.Real_Time.Time`. It is the two-pass fan-out of Task 6.A with the second pass made of timed entry calls on `Push`, all ending at one absolute deadline for the whole fan-out, not a timeout per subscriber. A subscriber still full at the deadline has nothing queued, counts a skip (Task 6.B) and makes `Delivered` False; the others keep the message, as with `Try_Publish` (cells 3 and 6). A deadline already past behaves like `Try_Publish`. Full runtimes only: a timed entry call is a `select`, which Jorvik forbids. The registry walk is in the body of `Beacon.Topic`, so it must become reachable from the child, for example through helpers in the private part. Done when tests cover a deadline met, a deadline missed with one stuck subscriber, and a deadline already past.
+  * **Resources Required:** [`src/beacon-topic-timed.ads`](../src/beacon-topic-timed.ads) and [`src/beacon-topic-timed.adb`](../src/beacon-topic-timed.adb); [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`tests/src/topic_timed_tests.adb`](../tests/src/topic_timed_tests.adb); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* Task 6.A, Task 6.B.
+    * *Successors:* Task 6.D.
+  * **Source:** 11/20/2026 meeting action item "Add `Timed_Publish` in `Beacon.Topic.Timed`, with one absolute deadline for the whole fan-out."
+
+* **Task 6.D: Per-Topic Delivery Policy (Partial or All-or-Nothing)**
+  * **Lead Engineer:** Assigned in the end-of-fall re-plan.
+  * **Description:** Add a delivery policy chosen per topic when it is instantiated: `Partial` (today's behavior, the default) or `All_Or_Nothing`. Olivier Henley recommended this on 11/20: the library provides the mechanisms and the topic picks the policy, as in DDS. Under `All_Or_Nothing` each message is queued to every subscriber or to none, for all three publish forms (cells 7–12). With one writer, a queue that has room keeps it until the writer pushes, so "check every Reliable queue, then push to all" needs no lock across the queues. `Publish` and `Timed_Publish` also need a way to wait for room without pushing, such as an entry whose barrier is `not Full`. The task also decides how a message queued to none shows in `Skipped`. It replaces the deferred requirement FR-08 (a delivery-mode parameter on `Try_Publish`, charter Appendix A) and settles Open Decision 1, so the Week 4 decision comment on `Try_Publish` in `beacon-topic.ads` is updated. Done when tests cover all twelve cells and the Jorvik build passes for `Publish` and `Try_Publish` under both policies.
+  * **Resources Required:** [`src/beacon.ads`](../src/beacon.ads); [`src/beacon-topic.ads`](../src/beacon-topic.ads) and [`src/beacon-topic.adb`](../src/beacon-topic.adb); [`src/beacon-topic-timed.adb`](../src/beacon-topic-timed.adb); [`tests/src/`](../tests/src); [`jorvik/src/jorvik_check.adb`](../jorvik/src/jorvik_check.adb); [`ARCHITECTURE.md`](../ARCHITECTURE.md); Visual Studio Code.
+  * **Time Needed:** Estimated in the end-of-fall re-plan | **Duration:** Spring 2027, dated in the end-of-fall re-plan.
+  * **Costs Associated:** \$0.
+  * **Predecessors & Successors:**
+    * *Predecessors:* Task 6.A, Task 6.B, Task 6.C.
+    * *Successors:* None yet; set in the end-of-fall re-plan.
+  * **Source:** 11/20/2026 meeting action item "Settle Open Decision 1 by making partial vs. all-or-nothing a **topic-level** policy."
 
 ---
 
@@ -404,9 +459,13 @@ flowchart LR
 | **P4** | **Task 4.2b** | In-Memory Loopback Transport & Bridge Tests | Hovan Hodges | 10 | 2026-11-30 | 2026-12-06 | Task 3.7 |
 | **P4** | **Task 4.3** | UDP Multicast Transport Tuning | Praise Jibunor | 16 | 2026-12-07 | 2026-12-13 | Task 4.1, Task 4.2 |
 | **P4** | **Task 4.4** | Bridge Egress & Ingress Task Integration | Ryan Tomasko | 18 | 2026-12-07 | 2026-12-13 | Task 3.7, Task 4.2b, Task 4.3 |
-| **P4** | **Task 4.5** | Cross-Process UDP Publish-Receive | Hovan Hodges | 18 | 2026-12-14 | 2026-12-20 | Task 4.4 |
-| **P4** | **Task 4.6** | Headless Cross-Process CI Verification | Ryan Tomasko | 16 | 2026-12-14 | 2026-12-20 | Task 4.5 |
+| **P4** | **Task 4.5** | Cross-Process UDP Publish-Receive | Hovan Hodges | 18 | 2026-12-07 | 2026-12-13 | Task 3.7 |
+| **P4** | **Task 4.6** | Headless Cross-Process CI Verification | Hovan Hodges | 16 | 2026-12-14 | 2026-12-20 | Task 4.4, Task 4.5 |
 | **P4** | **M3** | **Cross-Process UDP Demo** | **Team (All)** | **6** | **2026-12-14** | **2026-12-20** | **Task 4.5, Task 4.6** |
 | **P5** | **Task 5.1** | Serial Transport Architecture & Framing | Praise Jibunor | 22 | Spring 2027 | Spring 2027 | Task 4.6, M3 |
 | **P5** | **Task 5.2** | Serial Port Loopback & Recovery Tests | Ryan Tomasko & Praise Jibunor | 18 | Spring 2027 | Spring 2027 | Task 5.1 |
-| **P5** | **M4** | **Design Review Presentation 2** | **Team (All)** | **8** | **2026-12-14** | **2026-12-18** | **Task 4.4** |
+| **P5** | **M4** | **Design Review Presentation 2** | **Team (All)** | **8** | **2026-12-14** | **2026-12-18** | **Task 4.4, Task 4.5** |
+| **P6** | **Task 6.A** | Two-Pass Fan-Out in Publish | TBD (re-plan) | TBD | Spring 2027 | Spring 2027 | None |
+| **P6** | **Task 6.B** | Per-Subscriber Skipped Counter | TBD (re-plan) | TBD | Spring 2027 | Spring 2027 | None |
+| **P6** | **Task 6.C** | Timed_Publish with One Deadline | TBD (re-plan) | TBD | Spring 2027 | Spring 2027 | Task 6.A, Task 6.B |
+| **P6** | **Task 6.D** | Per-Topic Delivery Policy | TBD (re-plan) | TBD | Spring 2027 | Spring 2027 | Task 6.A, Task 6.B, Task 6.C |

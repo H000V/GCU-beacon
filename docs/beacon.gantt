@@ -38,8 +38,10 @@ gantt
     Loopback Transport & Bridge Tests              :done, p4_2b, 2026-11-30, 7d
     GNAT.Sockets UDP Multicast Transport Tuning    :p4_3, 2026-12-07, 7d
     Bridge Egress & Ingress Task Integration       :p4_4, 2026-12-07, 7d
-    Implement Cross-Process UDP Publish-Receive    :p4_5, 2026-12-14, 7d
+    %% Task 4.5 moved one week earlier, to Week 14 (12/08/2026).
+    Implement Cross-Process UDP Publish-Receive    :p4_5, 2026-12-07, 7d
     Headless Cross-Process CI Verification Test    :p4_6, 2026-12-14, 7d
+    %% Milestone 3 has no demo meeting: the demo ships in the v0.2.0-udp tagged release (12/08/2026).
     Milestone 3 - Cross-Process UDP Demo           :milestone, m3, 2026-12-20, 0d
 
     %% Tasks 5.1 and 5.2 (serial transport) moved to Spring 2027 on 11/30/2026.
@@ -55,6 +57,10 @@ gantt
     %% PHASE 6 (SPRING 2027): SPARK SILVER PROOF & ALIRE DISTRIBUTION
     %% PRE-BREAK SPRINT: DISTRIBUTED DEMO & PROOF (Jan 04 - Mar 14, 2027)
     %% =========================================================================
+
+    %% Tasks 6.A-6.D (two-pass fan-out, Skipped counter, Timed_Publish, per-topic delivery
+    %% policy) were added on 12/08/2026 from the 11/20 stakeholder meeting. Like Tasks 5.1
+    %% and 5.2, they are dated in the end-of-fall re-plan.
 
     section P6.1: Distributed Demo & Hardening (Jan 04 - Jan 31)
     W16 Multi-Publisher Sequence Gap Tracking Bridge   :w16_1, 2027-01-04, 7d

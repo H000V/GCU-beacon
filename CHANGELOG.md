@@ -18,6 +18,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   exactly. It covers malformed and foreign frames, sequence gaps, a
   Reliable round trip, and a fault-injection transport that raises
   `Socket_Error` on `Receive`. It runs in CI.
+- `ARCHITECTURE.md`: a table of the two delivery policies, two
+  delivery modes and three publish forms, with the meaning of all
+  twelve combinations. It is the spring 2027 specification for
+  `Timed_Publish` and all-or-nothing delivery. A new section gives the
+  watchdog pattern for a publisher that must not stall, including
+  under Jorvik, and explains why the library has no watchdog.
 
 ## [0.1.0-inproc] - 2026-11-18
 
