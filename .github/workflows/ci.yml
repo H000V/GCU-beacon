@@ -49,16 +49,36 @@ jobs:
         run: |
           cd demo
           ./bin/codec_tests
-      - name: UDP demo, two processes on loopback
-        run: |
-          cd demo
-          ./bin/net_subscriber 239.255.0.1 5000 3 > sub.log &
-          sleep 0.5
-          ./bin/net_publisher 239.255.0.1 5000 200
-          wait
-          cat sub.log
-          grep -q "done, 200 readings" sub.log
+      - name: Cross-process test over UDP multicast (Task 4.6)
+        # Two OS processes. Every reading must arrive and every loss counter
+        # must be 0. Injected loss and a missing publisher must be noticed.
+        run: bash demo/cross_process_test.sh
       - name: SPARK proof of Beacon.Queue (flow + proof, every Depth)
         run: |
           alr -n with gnatprove
           alr -n exec -- gnatprove -P prove/prove.gpr -XBEACON_NETWORK=no --mode=all
+
+  # The network code again on Windows, where sockets and timers behave
+  # differently. The core, Jorvik and SPARK checks stay on Linux only.
+  network-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alire-project/setup-alire@v4
+      - name: Wire and bridge tests
+        run: |
+          cd tests
+          alr -n build
+          ./bin/wire_tests
+          ./bin/bridge_tests
+      - name: Telemetry codec tests
+        run: |
+          cd demo
+          alr -n build
+          ./bin/codec_tests
+      - name: Cross-process test over UDP multicast (Task 4.6)
+        run: bash demo/cross_process_test.sh

@@ -38,6 +38,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `net_publisher` waits for `Start`, so either can be started first
   and no reading is published to nobody. Each program checks its own run:
   exit status 0 for a pass, 2 for a failed check.
+- `demo/cross_process_test.sh` (Task 4.6): runs the two programs as
+  separate processes and checks their exit status, in five cases. Two of
+  them must fail: loss nobody announced, and no publisher at all. It
+  replaces the `grep` on the demo's output in CI.
+- CI has a Windows job for the network code: wire, bridge and codec tests
+  and the cross-process test (Task 4.6).
 
 ### Changed
 

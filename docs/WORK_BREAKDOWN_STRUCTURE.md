@@ -338,6 +338,9 @@ flowchart LR
     * *Predecessors:* Task 4.4, Task 4.5. (Task 4.5 only until 12/08/2026. Task 4.5 no longer follows Task 4.4, and this step asserts on the counters Task 4.4 adds.)
     * *Successors:* Task 5.1, Milestone 3.
   * **⚠ Code Review Changes Required (11/06/2026):** the current CI UDP step (`grep -q "done, 200 readings"`) can fail intermittently. The cause is the Task 4.4 registration race (the first readings are published before the egress subscriber exists), not UDP loss. Land the Task 4.4 fix first, then assert on the counters (`Sequence_Gaps`, rejected frames, and the new ingress-drop counter), not on a fixed total.
+    * **Changed 12/16/2026:** the test asserts on the counters *and* on the exact total. Counters alone also pass when nothing arrives, or when the first or last frames are lost. The reason against a fixed total is gone: since Task 4.5 the publisher waits for the subscriber's `Start`.
+  * **Status:** Written, and passing on Windows (12/16/2026). Complete once both CI jobs have passed on GitHub. See [`TASK_4_6_VERIFICATION_REPORT.md`](TASK_4_6_VERIFICATION_REPORT.md).
+  * **Decisions (12/16/2026, Hovan Hodges):** (1) a pass needs every counter at 0 and every reading from 1 to the expected count; (2) the programs decide, by exit status, and the script only runs them; (3) the test runs on Ubuntu and Windows; (4) one lost frame fails the run, with no retry.
 
 * **Milestone 3: Cross-Process UDP Demo**
   * **Lead Engineer:** Full Engineering Team

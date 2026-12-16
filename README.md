@@ -124,6 +124,8 @@ cd demo  && alr build && ./bin/inproc_demo
 # the same with every 10th frame lost on purpose, and detected:
 ./bin/net_subscriber 239.255.0.1 5000 30 1000 10
 ./bin/net_publisher  239.255.0.1 5000 1000 10
+# or let a script run both and check them, as CI does (Git Bash on Windows):
+bash cross_process_test.sh
 # proof (alr with adds gnatprove to alire.toml; `alr install gnatprove` avoids that)
 alr with gnatprove && alr exec -- gnatprove -P prove/prove.gpr -XBEACON_NETWORK=no --mode=all
 ```
