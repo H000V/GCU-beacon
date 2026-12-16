@@ -5,7 +5,7 @@
 **Task Identifier:** Task 4.5 (Phase 4: Wire Protocol & UDP Prototype)  
 **Lead Engineer:** Hovan Hodges (Core Systems Engineer)  
 **Reporting Date:** Week 15 (December 16, 2026)  
-**Status:** **Completed on Windows**, three days after the planned 12/13. The Linux CI workflow has not yet run on this change.
+**Status:** **Completed**, three days after the planned 12/13. Tested on Windows, and [CI passed](https://github.com/H000V/GCU-beacon/actions/runs/49903106998) on Ubuntu and Windows.
 
 ---
 
@@ -51,7 +51,7 @@ Smaller choices: the publisher exits with a failure if no `Start` comes within 3
 ## 5. Limits
 
 * **One machine only.** Nothing here was run between two hosts. Loss on a real network is measured in the spring.
-* **Windows only so far.** Linux runs in CI when this is pushed. macOS was not run.
+* **macOS was not run.** Linux was tested only in CI, where the cross-process test ran once; the 210 repeat runs are Windows only.
 * **One subscriber at a time.** A second `net_subscriber` would be a second writer on the command topic.
 * **Commands are not acknowledged.** `Start` is repeated until it works and `Stop` is sent three times. That is enough for a demo and is not a reliable protocol.
 

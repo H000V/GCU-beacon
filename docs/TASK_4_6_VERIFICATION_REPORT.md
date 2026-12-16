@@ -5,7 +5,7 @@
 **Task Identifier:** Task 4.6 (Phase 4: Wire Protocol & UDP Prototype)  
 **Lead Engineer:** Hovan Hodges (Core Systems Engineer)  
 **Reporting Date:** Week 15 (December 16, 2026)  
-**Status:** **Written, and passing on Windows.** Neither CI job has run on GitHub yet. The task is complete once both have passed.
+**Status:** **Completed**, four days before the planned 12/20. Both CI jobs [passed on their first run](https://github.com/H000V/GCU-beacon/actions/runs/49903106998).
 
 ---
 
@@ -16,6 +16,7 @@
 | Item | Value |
 | :--- | :--- |
 | Cases | 5, all as expected on Windows, in about 15 s |
+| First CI run (commit `9a1af38`) | All 5 cases as expected on Ubuntu and on Windows |
 | Repeat runs of the clean case | 210 of 210: 150 on an idle machine, 60 with all 12 cores busy |
 | Seeded bugs caught by the script or the unit tests | 9 of 9 (§4) |
 
@@ -60,7 +61,7 @@ Nine bugs were seeded one at a time into a scratch copy, each with a clean rebui
 
 ## 5. Limits
 
-* **Not yet run on GitHub.** It is not confirmed that UDP multicast works on GitHub's Windows runners. The old Ubuntu step used the same group, so Ubuntu is the smaller risk.
+* **One CI run so far.** UDP multicast works on GitHub's Ubuntu and Windows runners. How often a busy runner loses a frame is not known yet, and one lost frame fails the run.
 * **One machine.** Both processes run on the same host, so this says nothing about loss on a real network.
 * **The Windows job covers the network code only.** The core, Jorvik and SPARK checks stay on Linux.
 

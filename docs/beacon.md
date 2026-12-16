@@ -292,7 +292,7 @@
     * *Predecessors:* Task 3.7. (Task 4.4 until 12/08/2026. The demos build on the bridge and UDP transport as they are now, which register safely since Task 3.7, so this task does not wait for the Task 4.3 and 4.4 fixes.)
     * *Successors:* Task 4.6, Milestone 3, Milestone 4.
   * **Coordination with Task 4.4 (12/08/2026):** both tasks run in Week 14, and Task 4.4 changes the bridge interface: the egress `Mode` moves from `Start_Egress` to a generic formal of `Beacon.Bridge`. If Task 4.4 lands after the demos, it updates the demo calls in the same change, so CI stays green. If it lands first, the demos use the new interface.
-  * **Status:** Complete on Windows (12/16/2026, three days after the planned 12/13); Linux CI not yet run. Readings go one way and Start/Stop commands the other, over UDP between two processes, and each program checks its own run. See [`TASK_4_5_VERIFICATION_REPORT.md`](TASK_4_5_VERIFICATION_REPORT.md).
+  * **Status:** Complete (12/16/2026, three days after the planned 12/13). Tested on Windows, and CI passed on Ubuntu and Windows. Readings go one way and Start/Stop commands the other, over UDP between two processes, and each program checks its own run. See [`TASK_4_5_VERIFICATION_REPORT.md`](TASK_4_5_VERIFICATION_REPORT.md).
   * **Decisions (12/16/2026, Hovan Hodges):** (1) the return flow is `Command` (Start, Stop), so the publisher waits for a subscriber; (2) one port per topic; (3) the demo keeps a `Best_Effort` egress, and `Beacon.Bridge` gains `Egress_Drops` to count what its queue drops; (4) simulated packet loss, promised for Milestone 3, is a library transport, `Beacon.Transport.Lossy`.
 
 * **Task 4.6: Headless Cross-Process CI Verification Test**
@@ -305,7 +305,7 @@
     * *Successors:* Task 5.1, Milestone 3.
   * **⚠ Code Review Changes Required (11/06/2026):** the current CI UDP step (`grep -q "done, 200 readings"`) can fail intermittently. The cause is the Task 4.4 registration race (the first readings are published before the egress subscriber exists), not UDP loss. Land the Task 4.4 fix first, then assert on the counters (`Sequence_Gaps`, rejected frames, and the new ingress-drop counter), not on a fixed total.
     * **Changed 12/16/2026:** the test asserts on the counters *and* on the exact total. Counters alone also pass when nothing arrives, or when the first or last frames are lost. The reason against a fixed total is gone: since Task 4.5 the publisher waits for the subscriber's `Start`.
-  * **Status:** Written, and passing on Windows (12/16/2026). Complete once both CI jobs have passed on GitHub. See [`TASK_4_6_VERIFICATION_REPORT.md`](TASK_4_6_VERIFICATION_REPORT.md).
+  * **Status:** Complete (12/16/2026, four days before the planned 12/20). Both CI jobs, Ubuntu and Windows, [passed on the first run](https://github.com/H000V/GCU-beacon/actions/runs/49903106998). See [`TASK_4_6_VERIFICATION_REPORT.md`](TASK_4_6_VERIFICATION_REPORT.md).
   * **Decisions (12/16/2026, Hovan Hodges):** (1) a pass needs every counter at 0 and every reading from 1 to the expected count; (2) the programs decide, by exit status, and the script only runs them; (3) the test runs on Ubuntu and Windows; (4) one lost frame fails the run, with no retry.
 
 * **Milestone 3: Cross-Process UDP Demo**
