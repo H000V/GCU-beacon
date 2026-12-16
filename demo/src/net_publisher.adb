@@ -19,7 +19,8 @@ procedure Net_Publisher is
      (Local       => Temperature_Topic,
       Topic_Id    => Temperature_Topic_Id,
       Serialize   => Serialize_Reading,
-      Deserialize => Deserialize_Reading);
+      Deserialize => Deserialize_Reading,
+      Egress_Mode => Best_Effort);
 
    Group : constant String := (if Argument_Count >= 1 then Argument (1) else "239.255.0.1");
    Port  : constant GNAT.Sockets.Port_Type :=
@@ -32,7 +33,7 @@ procedure Net_Publisher is
 
 begin
    Beacon.Transport.UDP.Open (Net, Group, Port);
-   Temperature_Bridge.Start_Egress (Net'Access, Best_Effort);
+   Temperature_Bridge.Start_Egress (Net'Access);
    Temperature_Topic.Create_Publisher (Pub);
 
    Put_Line ("net_publisher: " & Group & ":" & Port'Image & "," & Count'Image & " readings");
@@ -42,7 +43,7 @@ begin
       delay 0.001;
    end loop;
    delay 0.2;  --  let the egress task flush
-   Temperature_Bridge.Stop;
+   Temperature_Bridge.Shutdown;  --  ends the egress task, or we never exit
    Beacon.Transport.UDP.Close (Net);
    Put_Line ("net_publisher: done");
 end Net_Publisher;

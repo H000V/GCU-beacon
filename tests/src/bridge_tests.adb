@@ -1,5 +1,5 @@
 --  Tests for Beacon.Transport.Loopback and for Beacon.Bridge running over
---  it (Task 4.2b). One process and no sockets: egress and ingress meet in
+--  it (Tasks 4.2b and 4.4). One process and no sockets: egress and ingress meet in
 --  an in-memory frame queue, so every bridge counter is checked exactly.
 --
 --  Each bridge test declares its own Topic and Bridge instances, because
@@ -10,6 +10,7 @@
 --  a bridge task hangs, so a broken bridge fails a check instead of
 --  stalling CI.
 
+with Ada.Assertions;
 with Ada.Command_Line;
 with Ada.Real_Time;   use Ada.Real_Time;
 with Ada.Text_IO;     use Ada.Text_IO;
@@ -169,15 +170,25 @@ procedure Bridge_Tests is
 
    package Faults is
 
-      --  Passes frames through from an inner loopback until Fail_After
-      --  frames have been received, then raises Socket_Error on every
-      --  Receive, as GNAT.Sockets does on Windows after an ICMP "port
-      --  unreachable" (WSAECONNRESET).
+      --  An inner loopback that raises Socket_Error where it is told to,
+      --  and records what the bridge does with it.
       type Faulty_Transport is limited new Beacon.Transport.Transport with record
-         Inner      : Link.Loopback_Transport;
-         Fail_After : Natural := 0;
-         Received   : Natural := 0;      --  only the receiving task writes it
-         Raised     : Boolean := False with Atomic;
+         Inner : Link.Loopback_Transport;
+
+         --  Receive: after Fail_After frames, the next Fail_Times calls
+         --  raise.
+         Fail_After : Natural := Natural'Last;
+         Fail_Times : Natural := 0;
+         --  Send: this call raises (1 is the first). 0 for none.
+         Fail_Send  : Natural := 0;
+
+         --  Each is written by one task only.
+         Received   : Natural := 0;
+         Raised     : Natural := 0     with Atomic;
+         Receives   : Natural := 0     with Atomic;
+         Sends      : Natural := 0     with Atomic;
+         --  True while ingress is inside Receive.
+         Receiving  : Boolean := False with Atomic;
       end record;
 
       overriding procedure Send
@@ -196,6 +207,10 @@ procedure Bridge_Tests is
       overriding procedure Send
         (T : in out Faulty_Transport; Frame : Byte_Array) is
       begin
+         T.Sends := T.Sends + 1;
+         if T.Sends = T.Fail_Send then
+            raise GNAT.Sockets.Socket_Error with "injected send fault";
+         end if;
          T.Inner.Send (Frame);
       end Send;
 
@@ -205,18 +220,54 @@ procedure Bridge_Tests is
          Count   : out Natural;
          Timeout : Duration) is
       begin
+         T.Receives := T.Receives + 1;
          Count := 0;
-         if T.Received >= T.Fail_After then
-            T.Raised := True;
+         if T.Received >= T.Fail_After and then T.Raised < T.Fail_Times then
+            T.Raised := T.Raised + 1;
             raise GNAT.Sockets.Socket_Error with "injected receive fault";
          end if;
+         T.Receiving := True;
          T.Inner.Receive (Frame, Count, Timeout);
+         T.Receiving := False;
          if Count > 0 then
             T.Received := T.Received + 1;
          end if;
       end Receive;
 
    end Faults;
+
+   --  A codec that raises on one value, as a user's might.
+   Poison : constant Unsigned_32 := 16#DEAD_BEEF#;
+
+   procedure Serialize_Or_Raise
+     (Msg    : Sample;
+      Buffer : out Byte_Array;
+      Last   : out Natural);
+   procedure Serialize_Or_Raise
+     (Msg    : Sample;
+      Buffer : out Byte_Array;
+      Last   : out Natural) is
+   begin
+      if Msg.Value = Poison then
+         raise Constraint_Error with "injected Serialize fault";
+      end if;
+      Serialize (Msg, Buffer, Last);
+   end Serialize_Or_Raise;
+
+   procedure Deserialize_Or_Raise
+     (Buffer : Byte_Array;
+      Msg    : out Sample;
+      Valid  : out Boolean);
+   procedure Deserialize_Or_Raise
+     (Buffer : Byte_Array;
+      Msg    : out Sample;
+      Valid  : out Boolean) is
+   begin
+      Deserialize (Buffer, Msg, Valid);
+      if Msg.Value = Poison then
+         raise Constraint_Error with "injected Deserialize fault";
+      end if;
+   end Deserialize_Or_Raise;
 
    ---------------------------------------------------------------------
    --  Beacon.Transport.Loopback
@@ -315,7 +366,8 @@ procedure Bridge_Tests is
         (Message_Type => Sample, Queue_Depth => 32, Max_Subscribers => 1);
       package Bridge_A is new Beacon.Bridge
         (Local => Topic_A, Topic_Id => Our_Topic,
-         Serialize => Serialize, Deserialize => Deserialize);
+         Serialize => Serialize, Deserialize => Deserialize,
+         Egress_Mode => Reliable);
 
       N : constant := 20;
 
@@ -335,7 +387,7 @@ procedure Bridge_Tests is
       Frames_Ok, In_Sequence, Values_Ok : Boolean := True;
    begin
       Put_Line ("Beacon.Bridge egress over loopback");
-      Bridge_A.Start_Egress (Net'Access, Reliable);
+      Bridge_A.Start_Egress (Net'Access);
       Topic_A.Create_Publisher (Pub);
 
       for I in 1 .. N loop
@@ -364,7 +416,7 @@ procedure Bridge_Tests is
       Check (Count = 0, "egress: no frames beyond the publications");
       Check (Net.Dropped_Frames = 0, "egress: the loopback dropped nothing");
 
-      Bridge_A.Stop;
+      Bridge_A.Shutdown;
    end Egress_Test;
 
    --  Ingress alone: the test plays the remote egress, good frames and bad.
@@ -444,7 +496,8 @@ procedure Bridge_Tests is
       package B_Timed is new Topic_B.Timed;
       package Bridge_A is new Beacon.Bridge
         (Local => Topic_A, Topic_Id => Our_Topic,
-         Serialize => Serialize, Deserialize => Deserialize);
+         Serialize => Serialize, Deserialize => Deserialize,
+         Egress_Mode => Reliable);
       package Bridge_B is new Beacon.Bridge
         (Local => Topic_B, Topic_Id => Our_Topic,
          Serialize => Serialize, Deserialize => Deserialize);
@@ -464,7 +517,7 @@ procedure Bridge_Tests is
       Put_Line ("Beacon.Bridge round trip over loopback");
       Topic_B.Create_Subscriber (Sub);
       Bridge_B.Start_Ingress (Net'Access);
-      Bridge_A.Start_Egress (Net'Access, Reliable);
+      Bridge_A.Start_Egress (Net'Access);
       Topic_A.Create_Publisher (Pub);
 
       for I in 1 .. N loop
@@ -487,19 +540,20 @@ procedure Bridge_Tests is
              "round trip: no duplicates, nothing dropped");
       Check (Net.Dropped_Frames = 0, "round trip: the loopback dropped nothing");
 
-      Bridge_A.Stop;
+      Bridge_A.Shutdown;
       Bridge_B.Stop;
    end Round_Trip_Test;
 
-   --  Ingress over a transport that fails after three frames.
-   procedure Fault_Test;
-   procedure Fault_Test is
+   --  Ingress over a transport that fails twice after three frames, then
+   --  works again; and a Deserialize that raises.
+   procedure Ingress_Fault_Test;
+   procedure Ingress_Fault_Test is
       package Topic_C is new Beacon.Topic
         (Message_Type => Sample, Queue_Depth => 32, Max_Subscribers => 1);
       package C_Timed is new Topic_C.Timed;
       package Bridge_C is new Beacon.Bridge
         (Local => Topic_C, Topic_Id => Our_Topic,
-         Serialize => Serialize, Deserialize => Deserialize);
+         Serialize => Serialize, Deserialize => Deserialize_Or_Raise);
 
       Net       : aliased Faults.Faulty_Transport;
       Sub       : aliased Topic_C.Subscriber (Reliable);
@@ -507,37 +561,256 @@ procedure Bridge_Tests is
       Got       : Boolean;
       Delivered : Natural := 0;
       In_Order  : Boolean := True;
-      Deadline  : Time;
+      Start     : Time;
    begin
-      Put_Line ("Beacon.Bridge ingress over a failing transport");
+      Put_Line ("Beacon.Bridge ingress failures");
       Net.Fail_After := 3;
+      Net.Fail_Times := 2;
       for I in 1 .. 5 loop
-         Inject (Net, Our_Topic, Sequence_Type (I - 1), Unsigned_32 (I));
+         Inject (Net.Inner, Our_Topic, Sequence_Type (I - 1), Unsigned_32 (I));
       end loop;
+      Inject (Net.Inner, Our_Topic, 5, Poison);
+      Inject (Net.Inner, Our_Topic, 6, 6);
       Topic_C.Create_Subscriber (Sub);
+      Start := Clock;
       Bridge_C.Start_Ingress (Net'Access);
 
-      for Expected in Unsigned_32 range 1 .. 3 loop
+      for Expected in Unsigned_32 range 1 .. 6 loop
          C_Timed.Receive (Sub, Msg, Wait_Span, Got);
          exit when not Got;
          Delivered := Delivered + 1;
          In_Order := In_Order and then Msg.Value = Expected;
       end loop;
-      Deadline := Clock + Wait_Span;
-      while not Net.Raised and then Clock < Deadline loop
-         delay 0.01;
+
+      Check (Net.Raised = 2, "ingress fault: Receive raised Socket_Error twice");
+      Check (Delivered = 6 and then In_Order,
+             "ingress fault: every good frame, before and after, is published in order");
+      Check (Clock - Start >= Milliseconds (180),
+             "ingress fault: it waited 100 ms after each, and did not spin");
+      Check (Bridge_C.Ingress_Failures = 3,
+             "ingress fault: two from Receive and one from Deserialize are counted");
+      Check (Bridge_C.Rejected_Frames = 0 and then Bridge_C.Sequence_Gaps = 0
+             and then Bridge_C.Ingress_Drops = 0,
+             "ingress fault: a failure is not a rejected frame, a gap or a drop");
+
+      Bridge_C.Shutdown;
+   end Ingress_Fault_Test;
+
+   --  Egress with a Serialize that raises on message 2 and a transport
+   --  that raises on message 4.
+   procedure Egress_Fault_Test;
+   procedure Egress_Fault_Test is
+      package Topic_D is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 32, Max_Subscribers => 1);
+      package Bridge_D is new Beacon.Bridge
+        (Local => Topic_D, Topic_Id => Our_Topic,
+         Serialize => Serialize_Or_Raise, Deserialize => Deserialize,
+         Egress_Mode => Reliable);
+
+      Net      : aliased Faults.Faulty_Transport;
+      Pub      : Topic_D.Publisher;
+      Frame    : Byte_Array (1 .. Max_Frame);
+      Count    : Natural;
+      Topic    : Topic_Id_Type;
+      Seq      : Sequence_Type;
+      Payload  : Byte_Array (1 .. Max_Payload);
+      PL       : Natural;
+      Status   : Decode_Status;
+      Msg      : Sample;
+      Valid    : Boolean;
+      Received : Natural := 0;
+      As_Sent  : Boolean := True;
+
+      --  What must reach the wire. Message V has sequence V - 1.
+      Survivors : constant array (1 .. 4) of Unsigned_32 := [1, 3, 5, 6];
+   begin
+      Put_Line ("Beacon.Bridge egress failures");
+      Net.Fail_Send := 3;   --  message 2 never gets as far as Send
+      Bridge_D.Start_Egress (Net'Access);
+      Topic_D.Create_Publisher (Pub);
+      for V in Unsigned_32 range 1 .. 6 loop
+         Topic_D.Publish (Pub, (Value => (if V = 2 then Poison else V)));
       end loop;
 
-      Check (Delivered = 3 and then In_Order,
-             "fault: the three frames before the fault are published in order");
-      Check (Net.Raised, "fault: the fourth Receive raised Socket_Error");
-      Check (Bridge_C.Rejected_Frames = 0 and then Bridge_C.Sequence_Gaps = 0,
-             "fault: a transport failure is not a rejected frame or a gap");
-      --  Task 4.4: today the ingress task ends here and nothing records
-      --  it. Check the failure status that Task 4.4 adds at this point.
+      for V of Survivors loop
+         Net.Inner.Receive (Frame, Count, Wait_Limit);
+         exit when Count = 0;
+         Received := Received + 1;
+         Decode (Frame (1 .. Count), Topic, Seq, Payload, PL, Status);
+         Deserialize (Payload (1 .. PL), Msg, Valid);
+         As_Sent := As_Sent and then Status = Ok and then Valid
+           and then Topic = Our_Topic
+           and then Msg.Value = V and then Seq = Sequence_Type (V - 1);
+      end loop;
 
-      Bridge_C.Stop;
-   end Fault_Test;
+      Check (Received = 4, "egress fault: the messages that did not fail are all sent");
+      Check (As_Sent,
+             "egress fault: a failed message uses its sequence number, so it shows as a gap");
+      Check (Bridge_D.Egress_Failures = 2,
+             "egress fault: one from Serialize and one from Send are counted");
+
+      Bridge_D.Shutdown;
+   end Egress_Fault_Test;
+
+   --  A local Reliable subscriber that nobody reads.
+   procedure Ingress_Drop_Test;
+   procedure Ingress_Drop_Test is
+      package Topic_E is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 2);
+      package Bridge_E is new Beacon.Bridge
+        (Local => Topic_E, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize);
+
+      Net      : aliased Link.Loopback_Transport;
+      Sub      : aliased Topic_E.Subscriber (Reliable);
+      Newest   : aliased Topic_E.Subscriber (Best_Effort);
+      Msg      : Sample;
+      Got      : Boolean;
+      Deadline : Time;
+   begin
+      Put_Line ("Beacon.Bridge ingress drops");
+      Topic_E.Create_Subscriber (Sub);
+      Topic_E.Create_Subscriber (Newest);
+      Bridge_E.Start_Ingress (Net'Access);
+      for I in 1 .. 10 loop
+         Inject (Net, Our_Topic, Sequence_Type (I - 1), Unsigned_32 (I));
+      end loop;
+      Deadline := Clock + Wait_Span;
+      while Topic_E.Dropped (Newest) < 6 and then Clock < Deadline loop
+         delay 0.01;
+      end loop;
+      --  Stop waits for the last frame to be counted.
+      Bridge_E.Stop;
+
+      Check (Bridge_E.Ingress_Drops = 6,
+             "drops: ten frames, a Reliable queue of 4 nobody reads: 6 counted");
+      Topic_E.Try_Receive (Sub, Msg, Got);
+      Check (Got and then Msg.Value = 1, "drops: the Reliable subscriber has the oldest");
+      Topic_E.Try_Receive (Newest, Msg, Got);
+      Check (Got and then Msg.Value = 7,
+             "drops: the Best_Effort subscriber still got every frame, and has the newest");
+      Check (Bridge_E.Rejected_Frames = 0 and then Bridge_E.Sequence_Gaps = 0
+             and then Bridge_E.Ingress_Failures = 0,
+             "drops: a drop is not a rejected frame, a gap or a failure");
+   end Ingress_Drop_Test;
+
+   --  After Stop: Reliable egress must not block the publisher, and
+   --  nothing may touch the transport.
+   procedure Stop_Test;
+   procedure Stop_Test is
+      package Topic_F is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 1);
+      package Topic_G is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 1);
+      package Bridge_F is new Beacon.Bridge
+        (Local => Topic_F, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize,
+         Egress_Mode => Reliable);
+      package Bridge_G is new Beacon.Bridge
+        (Local => Topic_G, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize);
+
+      Out_Net  : aliased Faults.Faulty_Transport;
+      In_Net   : aliased Faults.Faulty_Transport;
+      Pub      : Topic_F.Publisher;
+      Frame    : Byte_Array (1 .. Max_Frame);
+      Count    : Natural;
+      Receives : Natural;
+      Deadline : Time;
+   begin
+      Put_Line ("Beacon.Bridge Stop and Shutdown");
+      Bridge_F.Start_Egress (Out_Net'Access);
+      Topic_F.Create_Publisher (Pub);
+      Topic_F.Publish (Pub, (Value => 1));
+      Out_Net.Inner.Receive (Frame, Count, Wait_Limit);
+      Check (Count > 0 and then Out_Net.Sends = 1, "stop: egress forwards before Stop");
+      Bridge_F.Stop;
+
+      --  25 times the queue. If nobody drains, this blocks and the
+      --  watchdog fails the run.
+      for I in 1 .. 100 loop
+         Topic_F.Publish (Pub, (Value => Unsigned_32 (I)));
+      end loop;
+      Check (True, "stop: 100 Publish calls to a stopped Reliable egress do not block");
+      Bridge_F.Shutdown;
+      Check (Out_Net.Sends = 1, "stop: and none of them is sent");
+      Check (Bridge_F.Egress_Failures = 0, "stop: discarding is not a failure");
+      Bridge_F.Shutdown;
+      Bridge_F.Stop;
+      Check (True, "stop: Shutdown and Stop can be called again");
+
+      --  Call Stop while ingress is waiting inside Receive.
+      Bridge_G.Start_Ingress (In_Net'Access);
+      Deadline := Clock + Wait_Span;
+      while not In_Net.Receiving and then Clock < Deadline loop
+         delay 0.001;
+      end loop;
+      Bridge_G.Stop;
+      Check (not In_Net.Receiving, "stop: returns only once ingress has left Receive");
+      Receives := In_Net.Receives;
+      delay 0.25;   --  more than two poll timeouts
+      Check (In_Net.Receives = Receives, "stop: ingress never calls Receive again");
+      Bridge_G.Shutdown;
+   end Stop_Test;
+
+   --  Each Start_* works once.
+   procedure Start_Guard_Test;
+   procedure Start_Guard_Test is
+      --  Room for more subscribers and nothing published, so only the
+      --  bridge's own state can refuse the second Start_Egress and the
+      --  starts after Stop. Has_Publisher alone would refuse the second
+      --  Start_Ingress.
+      package Topic_H is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 4);
+      package Topic_I is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 4);
+      package Bridge_H is new Beacon.Bridge
+        (Local => Topic_H, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize);
+      package Bridge_I is new Beacon.Bridge
+        (Local => Topic_I, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize);
+
+      Net : aliased Link.Loopback_Transport;
+
+      generic
+         with procedure Start
+           (T : not null access Beacon.Transport.Transport'Class);
+      function Refused return Boolean;
+      function Refused return Boolean is
+      begin
+         Start (Net'Access);
+         return False;
+      exception
+         when Ada.Assertions.Assertion_Error => return True;
+      end Refused;
+
+      function H_Egress_Refused  is new Refused (Bridge_H.Start_Egress);
+      function H_Ingress_Refused is new Refused (Bridge_H.Start_Ingress);
+      function I_Egress_Refused  is new Refused (Bridge_I.Start_Egress);
+      function I_Ingress_Refused is new Refused (Bridge_I.Start_Ingress);
+   begin
+      Put_Line ("Beacon.Bridge start guards");
+      Check (not Bridge_H.Egress_Started and then not Bridge_H.Ingress_Started
+             and then not Bridge_H.Is_Stopped, "start: a new bridge is idle");
+      Bridge_H.Start_Egress (Net'Access);
+      Check (Bridge_H.Egress_Started and then not Bridge_H.Ingress_Started,
+             "start: Egress_Started follows Start_Egress");
+      Check (H_Egress_Refused, "start: a second Start_Egress is refused");
+      Check (Topic_H.Subscriber_Count = 1, "start: and registers nothing");
+      Bridge_H.Start_Ingress (Net'Access);
+      Check (Bridge_H.Ingress_Started, "start: Ingress_Started follows Start_Ingress");
+      Check (H_Ingress_Refused, "start: a second Start_Ingress is refused");
+      Bridge_H.Shutdown;
+
+      Bridge_I.Stop;
+      Check (Bridge_I.Is_Stopped, "start: Stop with nothing started returns");
+      Check (I_Egress_Refused and then I_Ingress_Refused,
+             "start: both are refused after Stop");
+      Check (Topic_I.Subscriber_Count = 0 and then not Topic_I.Has_Publisher,
+             "start: and leave the topic alone");
+      Bridge_I.Shutdown;
+   end Start_Guard_Test;
 
 begin
    Put_Line ("Beacon.Transport.Loopback and Beacon.Bridge tests");
@@ -548,8 +821,12 @@ begin
    Egress_Test;
    Ingress_Test;
    Round_Trip_Test;
-   Fault_Test;
-   Check (True, "fault: Stop and the end of the bridge's scope did not hang");
+   Ingress_Fault_Test;
+   Egress_Fault_Test;
+   Ingress_Drop_Test;
+   Stop_Test;
+   Start_Guard_Test;
+   Check (True, "every bridge task ended, so every bridge scope could close");
 
    Watchdog.Disarm;
    New_Line;

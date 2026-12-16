@@ -259,6 +259,8 @@
 * **Task 4.4: Bridge Egress & Ingress Task Integration**
   * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer), reassigned from Praise Jibunor and Hovan Hodges in the Week 13 status report (12/02/2026).
   * **Resources Required:** Ada tasking runtime; [`src/net/beacon-bridge.ads`](../src/net/beacon-bridge.ads) and [`src/net/beacon-bridge.adb`](../src/net/beacon-bridge.adb); Visual Studio Code.
+  * **Status:** Complete on Windows (12/15/2026, two days after the planned 12/13); Linux CI not yet run. All open review items below are fixed, each with a test except counter saturation, which was checked by inspection. See [`TASK_4_4_VERIFICATION_REPORT.md`](TASK_4_4_VERIFICATION_REPORT.md).
+  * **Decisions (12/15/2026, Ryan Tomasko):** (1) `Stop` keeps egress draining, as decided 11/06, and a new `Shutdown` ends it, because a program cannot exit while the task runs; (2) a failure is counted and costs one message, not the task; (3) `Stop` waits until neither task will use the transport again.
   * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**

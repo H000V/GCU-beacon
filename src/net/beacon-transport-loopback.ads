@@ -3,7 +3,7 @@
 --     package Link is new Beacon.Transport.Loopback (Depth => 64);
 --     Net  : aliased Link.Loopback_Transport;
 --     ...
---     Sender_Bridge.Start_Egress (Net'Access, Reliable);
+--     Sender_Bridge.Start_Egress (Net'Access);
 --     Receiver_Bridge.Start_Ingress (Net'Access);
 --
 --  A bounded FIFO of frames. Send queues a copy of the frame and Receive

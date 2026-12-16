@@ -24,6 +24,35 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Timed_Publish` and all-or-nothing delivery. A new section gives the
   watchdog pattern for a publisher that must not stall, including
   under Jorvik, and explains why the library has no watchdog.
+- `Beacon.Bridge` (Task 4.4): `Shutdown` ends the egress task, and
+  `Egress_Started`, `Ingress_Started` and `Is_Stopped` report its state.
+  Three new counters: `Egress_Failures`, `Ingress_Failures`, and
+  `Ingress_Drops` for messages a full local Reliable subscriber missed.
+
+### Changed
+
+- **Breaking:** the egress delivery mode is now the generic formal
+  `Egress_Mode` of `Beacon.Bridge` (default `Best_Effort`), and
+  `Start_Egress` no longer takes a `Mode` (Task 4.4).
+- **Breaking:** a program that calls `Start_Egress` must call `Shutdown`
+  after its last `Publish`, or it does not exit. `Stop` alone leaves the
+  egress task draining (Task 4.4).
+- `Stop` returns only once neither bridge task will use the transport
+  again, so closing it next is safe (Task 4.4).
+- Egress blocks on a timed `Receive` instead of polling every 1 ms
+  (Task 4.4).
+
+### Fixed
+
+- `Publish` after `Stop` used freed memory, and could block for good on
+  a Reliable egress (Task 4.4).
+- An exception from the transport, `Serialize` or `Deserialize` ended the
+  bridge task silently. It is now counted and the task continues
+  (Task 4.4).
+- A second `Start_Egress` replaced the first task. Each direction now
+  starts once, checked in every build (Task 4.4).
+- `Rejected_Frames` and `Sequence_Gaps` saturate instead of raising
+  `Constraint_Error` (Task 4.4).
 
 ## [0.1.0-inproc] - 2026-11-18
 

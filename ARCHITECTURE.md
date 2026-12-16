@@ -259,13 +259,37 @@ CRC-32 is the IEEE 802.3 one (zlib, PNG). Test vector in `wire_tests`.
 
 ## Bridge
 
-Two task types, allocated once per `Start_*`, never freed (desktop
-only; a heap is fine there). Egress polls `Try_Receive` on its local
-subscriber at 1 kHz and sends a frame per message with an incrementing
-sequence. Ingress polls the transport with a 100 ms timeout, decodes,
-checks the topic id, counts sequence gaps, deserializes, and
-`Try_Publish`es locally so a stuck local subscriber cannot stall the
-reader. `Stop` sets a flag; tasks exit at their next poll.
+Two tasks, each allocated at most once per instantiation and never
+freed (desktop only; a heap is fine there). Egress blocks on the timed
+`Receive` of `Beacon.Topic.Timed` and sends a frame per message with an
+incrementing sequence. Ingress waits on the transport with a 100 ms
+timeout, decodes, checks the topic id, counts sequence gaps,
+deserializes, and `Try_Publish`es locally so a stuck local subscriber
+cannot stall the reader. A message that a Reliable subscriber missed
+that way is counted in `Ingress_Drops`.
+
+**Ending takes two steps.** The first `Publish` locks the registry, so
+the egress subscriber stays registered until the program ends, and a
+Reliable one that nobody reads would block the publisher. The
+subscriber is therefore declared in the bridge package, not in the
+task, and the egress task keeps draining it after `Stop`:
+
+| Call | Ingress task | Egress task | Transport | `Publish` |
+| :--- | :--- | :--- | :--- | :--- |
+| `Stop` | ends | discards every message | not used again; safe to close | allowed, never blocks on the egress |
+| `Shutdown` | ended by `Stop` | ends | as `Stop` | not allowed: a Reliable egress would block |
+
+`Stop` waits until both tasks have let go of the transport, up to about
+100 ms. A program that started an egress must call `Shutdown`, because
+Ada does not let a program exit while one of its tasks still runs. A
+bridge cannot be restarted.
+
+**Failures cost one message, not the task.** An exception from the
+transport or the codec is counted (`Egress_Failures`,
+`Ingress_Failures`) and the task goes on. Ingress waits 100 ms after a
+failed `Receive`, so a dead socket shows as a counter that climbs by
+about 10 per second, not as a busy loop. A message egress failed to send
+still uses its sequence number, so the other side sees a gap.
 
 Egress with a Reliable subscriber means a slow network blocks the
 application's publisher. Egress with Best_Effort means the bridge drops
