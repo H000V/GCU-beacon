@@ -291,7 +291,7 @@ flowchart LR
   * **Lead Engineer:** Ryan Tomasko (Security & Validation Engineer), reassigned from Praise Jibunor and Hovan Hodges in the Week 13 status report (12/02/2026).
   * **Description:** Integrate bridge tasks connecting local protected topic queues to UDP transport: Egress (local sub -> wire) and Ingress (wire -> local pub).
   * **Resources Required:** Ada tasking runtime; [`src/net/beacon-bridge.ads`](../src/net/beacon-bridge.ads) and [`src/net/beacon-bridge.adb`](../src/net/beacon-bridge.adb); Visual Studio Code.
-  * **Status:** Complete on Windows (12/15/2026, two days after the planned 12/13); Linux CI not yet run. All open review items below are fixed, each with a test except counter saturation, which was checked by inspection. See [`TASK_4_4_VERIFICATION_REPORT.md`](TASK_4_4_VERIFICATION_REPORT.md).
+  * **Status:** Complete (12/15/2026, two days after the planned 12/13). Tested on Windows, and Linux CI passed on the task branch the same day. All open review items below are fixed, each with a test except counter saturation, which was checked by inspection. See [`TASK_4_4_VERIFICATION_REPORT.md`](TASK_4_4_VERIFICATION_REPORT.md).
   * **Decisions (12/15/2026, Ryan Tomasko):** (1) `Stop` keeps egress draining, as decided 11/06, and a new `Shutdown` ends it, because a program cannot exit while the task runs; (2) a failure is counted and costs one message, not the task; (3) `Stop` waits until neither task will use the transport again.
   * **Time Needed:** 18 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026).
   * **Costs Associated:** \$0.
@@ -325,6 +325,8 @@ flowchart LR
     * *Predecessors:* Task 3.7. (Task 4.4 until 12/08/2026. The demos build on the bridge and UDP transport as they are now, which register safely since Task 3.7, so this task does not wait for the Task 4.3 and 4.4 fixes.)
     * *Successors:* Task 4.6, Milestone 3, Milestone 4.
   * **Coordination with Task 4.4 (12/08/2026):** both tasks run in Week 14, and Task 4.4 changes the bridge interface: the egress `Mode` moves from `Start_Egress` to a generic formal of `Beacon.Bridge`. If Task 4.4 lands after the demos, it updates the demo calls in the same change, so CI stays green. If it lands first, the demos use the new interface.
+  * **Status:** Complete on Windows (12/16/2026, three days after the planned 12/13); Linux CI not yet run. Readings go one way and Start/Stop commands the other, over UDP between two processes, and each program checks its own run. See [`TASK_4_5_VERIFICATION_REPORT.md`](TASK_4_5_VERIFICATION_REPORT.md).
+  * **Decisions (12/16/2026, Hovan Hodges):** (1) the return flow is `Command` (Start, Stop), so the publisher waits for a subscriber; (2) one port per topic; (3) the demo keeps a `Best_Effort` egress, and `Beacon.Bridge` gains `Egress_Drops` to count what its queue drops; (4) simulated packet loss, promised for Milestone 3, is a library transport, `Beacon.Transport.Lossy`.
 
 * **Task 4.6: Headless Cross-Process CI Verification Test**
   * **Lead Engineer:** Hovan Hodges (Core Systems Engineer), reassigned from Ryan Tomasko on 12/08/2026.

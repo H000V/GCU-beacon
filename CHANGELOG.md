@@ -28,6 +28,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Egress_Started`, `Ingress_Started` and `Is_Stopped` report its state.
   Three new counters: `Egress_Failures`, `Ingress_Failures`, and
   `Ingress_Drops` for messages a full local Reliable subscriber missed.
+- `Beacon.Bridge.Egress_Drops` (Task 4.5): messages a Best_Effort egress
+  dropped from its own queue. They get no sequence number, so the
+  receiver sees no gap and nothing showed them before.
+- `Beacon.Transport.Lossy` (Task 4.5): wraps any transport and loses
+  every Nth frame on purpose, to show and test loss detection.
+- The network demo runs in both directions (Task 4.5). `net_subscriber`
+  sends `Start` and `Stop` commands on a second topic, on the next port,
+  and `net_publisher` waits for `Start`, so either can be started first
+  and no reading is published to nobody. Each program checks its own run:
+  exit status 0 for a pass, 2 for a failed check.
 
 ### Changed
 
@@ -41,6 +51,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   again, so closing it next is safe (Task 4.4).
 - Egress blocks on a timed `Receive` instead of polling every 1 ms
   (Task 4.4).
+- `net_subscriber` runs for up to 30 s by default (was 3) and ends by
+  itself when the readings do. New arguments: the expected count, and the
+  loss to expect. `net_publisher` takes the loss to inject (Task 4.5).
 
 ### Fixed
 
@@ -53,6 +66,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   starts once, checked in every build (Task 4.4).
 - `Rejected_Frames` and `Sequence_Gaps` saturate instead of raising
   `Constraint_Error` (Task 4.4).
+- `net_publisher` sent about 64 readings per second on Windows, not the
+  1,000 it claims: a 1 ms `delay` lasts a whole timer tick there. It now
+  follows absolute times (Task 4.5).
 
 ## [0.1.0-inproc] - 2026-11-18
 

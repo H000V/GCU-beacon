@@ -126,6 +126,14 @@ package Beacon.Bridge is
    --  A Best_Effort subscriber's losses are in Local.Dropped instead.
    function Ingress_Drops return Natural;
 
+   --  Messages the egress's own queue dropped because egress could not
+   --  keep up with the publisher. They were never given a sequence number,
+   --  so the receiver sees no gap: this counter is the only sign of them.
+   --  Always 0 for a Reliable egress, which blocks the publisher instead.
+   --  It can still grow after Stop, while egress discards what is
+   --  published.
+   function Egress_Drops return Natural;
+
    --  Messages not sent because Serialize or Send raised an exception.
    --  Each still uses a sequence number, so the receiver sees a gap.
    function Egress_Failures return Natural;

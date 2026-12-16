@@ -1,6 +1,7 @@
---  Tests for Beacon.Transport.Loopback and for Beacon.Bridge running over
---  it (Tasks 4.2b and 4.4). One process and no sockets: egress and ingress meet in
---  an in-memory frame queue, so every bridge counter is checked exactly.
+--  Tests for Beacon.Transport.Loopback, Beacon.Transport.Lossy and for
+--  Beacon.Bridge running over them (Tasks 4.2b, 4.4 and 4.5). One process
+--  and no sockets: egress and ingress meet in an in-memory frame queue, so
+--  every bridge counter is checked exactly.
 --
 --  Each bridge test declares its own Topic and Bridge instances, because
 --  the registry lock and the Publisher slot last as long as the instance.
@@ -22,6 +23,7 @@ with Beacon;          use Beacon;
 with Beacon.Bridge;
 with Beacon.Topic.Timed;
 with Beacon.Transport.Loopback;
+with Beacon.Transport.Lossy;
 with Beacon.Wire;     use Beacon.Wire;
 
 procedure Bridge_Tests is
@@ -236,6 +238,74 @@ procedure Bridge_Tests is
 
    end Faults;
 
+   ---------------------------------------------------------------------
+   --  A transport too slow for its publisher, for Egress_Drops (Task 4.5)
+   ---------------------------------------------------------------------
+
+   package Gates is
+
+      protected type Gate is
+         procedure Open;
+         entry Pass;
+         --  True while a task waits in Pass.
+         function Is_Waiting return Boolean;
+      private
+         Opened : Boolean := False;
+      end Gate;
+
+      --  An inner loopback whose Send blocks until the gate is opened.
+      type Gated_Transport is limited new Beacon.Transport.Transport with record
+         Inner : Link.Loopback_Transport;
+         Door  : Gate;
+      end record;
+
+      overriding procedure Send
+        (T : in out Gated_Transport; Frame : Byte_Array);
+
+      overriding procedure Receive
+        (T       : in out Gated_Transport;
+         Frame   : out Byte_Array;
+         Count   : out Natural;
+         Timeout : Duration);
+
+   end Gates;
+
+   package body Gates is
+
+      protected body Gate is
+
+         procedure Open is
+         begin
+            Opened := True;
+         end Open;
+
+         entry Pass when Opened is
+         begin
+            null;
+         end Pass;
+
+         function Is_Waiting return Boolean is (Pass'Count > 0);
+
+      end Gate;
+
+      overriding procedure Send
+        (T : in out Gated_Transport; Frame : Byte_Array) is
+      begin
+         T.Door.Pass;
+         T.Inner.Send (Frame);
+      end Send;
+
+      overriding procedure Receive
+        (T       : in out Gated_Transport;
+         Frame   : out Byte_Array;
+         Count   : out Natural;
+         Timeout : Duration) is
+      begin
+         T.Inner.Receive (Frame, Count, Timeout);
+      end Receive;
+
+   end Gates;
+
    --  A codec that raises on one value, as a user's might.
    Poison : constant Unsigned_32 := 16#DEAD_BEEF#;
 
@@ -354,6 +424,56 @@ procedure Bridge_Tests is
       Net.Receive (Frame, Count, 0.0);
       Check (Count = 0, "loopback: the dropped frames never arrive");
    end Bound_Tests;
+
+   ---------------------------------------------------------------------
+   --  Beacon.Transport.Lossy
+   ---------------------------------------------------------------------
+
+   procedure Lossy_Tests;
+   procedure Lossy_Tests is
+      Net   : aliased Link.Loopback_Transport;
+      Third : Beacon.Transport.Lossy.Lossy_Transport (Net'Access, Drop_Every => 3);
+      None  : Beacon.Transport.Lossy.Lossy_Transport (Net'Access, Drop_Every => 0);
+      Every : Beacon.Transport.Lossy.Lossy_Transport (Net'Access, Drop_Every => 1);
+
+      Frame     : Byte_Array (1 .. Max_Frame);
+      Count     : Natural;
+      Survivors : constant Byte_Array := [1, 2, 4, 5, 7, 8, 10];
+      As_Told   : Boolean := True;
+      Passed    : Natural := 0;
+   begin
+      Put_Line ("Beacon.Transport.Lossy");
+
+      for V in Byte range 1 .. 10 loop
+         Third.Send ([1 => V]);
+      end loop;
+      for V of Survivors loop
+         Third.Receive (Frame, Count, 0.0);
+         As_Told := As_Told and then Count = 1 and then Frame (1) = V;
+      end loop;
+      Check (As_Told, "lossy: Drop_Every 3 loses frames 3, 6 and 9 of ten, and only those");
+      Third.Receive (Frame, Count, 0.0);
+      Check (Count = 0, "lossy: the lost frames never arrive");
+      Check (Third.Dropped_Frames = 3, "lossy: and are counted");
+
+      for V in Byte range 1 .. 10 loop
+         None.Send ([1 => V]);
+      end loop;
+      loop
+         None.Receive (Frame, Count, 0.0);
+         exit when Count = 0;
+         Passed := Passed + 1;
+      end loop;
+      Check (Passed = 10 and then None.Dropped_Frames = 0,
+             "lossy: Drop_Every 0 loses nothing");
+
+      for V in Byte range 1 .. 10 loop
+         Every.Send ([1 => V]);
+      end loop;
+      Every.Receive (Frame, Count, 0.0);
+      Check (Count = 0 and then Every.Dropped_Frames = 10,
+             "lossy: Drop_Every 1 loses everything");
+   end Lossy_Tests;
 
    ---------------------------------------------------------------------
    --  Beacon.Bridge over the loopback
@@ -543,6 +663,136 @@ procedure Bridge_Tests is
       Bridge_A.Shutdown;
       Bridge_B.Stop;
    end Round_Trip_Test;
+
+   --  Egress to ingress with every tenth frame lost on the way.
+   procedure Loss_Test;
+   procedure Loss_Test is
+      package Topic_J is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 64, Max_Subscribers => 1);
+      package Topic_K is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 64, Max_Subscribers => 1);
+      package K_Timed is new Topic_K.Timed;
+      package Bridge_J is new Beacon.Bridge
+        (Local => Topic_J, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize,
+         Egress_Mode => Reliable);
+      package Bridge_K is new Beacon.Bridge
+        (Local => Topic_K, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize);
+
+      N : constant := 50;
+
+      Net       : aliased Link.Loopback_Transport;
+      Bad_Line  : aliased Beacon.Transport.Lossy.Lossy_Transport
+                    (Net'Access, Drop_Every => 10);
+      Pub       : Topic_J.Publisher;
+      Sub       : aliased Topic_K.Subscriber (Reliable);
+      Msg       : Sample;
+      Got       : Boolean;
+      Delivered : Natural := 0;
+      Survivors : Boolean := True;
+      Deadline  : Time;
+   begin
+      Put_Line ("Beacon.Bridge over a lossy transport");
+      Topic_K.Create_Subscriber (Sub);
+      Bridge_K.Start_Ingress (Net'Access);
+      Bridge_J.Start_Egress (Bad_Line'Access);
+      Topic_J.Create_Publisher (Pub);
+      for I in 1 .. N loop
+         Topic_J.Publish (Pub, (Value => Unsigned_32 (I)));
+      end loop;
+
+      for Expected in Unsigned_32 range 1 .. N loop
+         if Expected mod 10 /= 0 then
+            K_Timed.Receive (Sub, Msg, Wait_Span, Got);
+            exit when not Got;
+            Delivered := Delivered + 1;
+            Survivors := Survivors and then Msg.Value = Expected;
+         end if;
+      end loop;
+      --  Message 50 is lost, so nothing arrives to say it was sent.
+      Deadline := Clock + Wait_Span;
+      while Bad_Line.Dropped_Frames < 5 and then Clock < Deadline loop
+         delay 0.001;
+      end loop;
+
+      Check (Delivered = 45 and then Survivors,
+             "loss: the 45 messages not lost arrive in order");
+      Check (Bad_Line.Dropped_Frames = 5, "loss: five of 50 frames were lost");
+      Check (Bridge_K.Sequence_Gaps = 4,
+             "loss: four show as gaps; the last frame sent was lost, and nothing shows it");
+      Check (Bridge_K.Rejected_Frames = 0 and then Bridge_J.Egress_Drops = 0
+             and then Bridge_J.Egress_Failures = 0,
+             "loss: a lost frame is not a rejected frame, an egress drop or a failure");
+
+      Bridge_J.Shutdown;
+      Bridge_K.Stop;
+   end Loss_Test;
+
+   --  A Best_Effort egress behind a transport that has stopped sending.
+   procedure Egress_Drop_Test;
+   procedure Egress_Drop_Test is
+      package Topic_L is new Beacon.Topic
+        (Message_Type => Sample, Queue_Depth => 4, Max_Subscribers => 1);
+      package Bridge_L is new Beacon.Bridge
+        (Local => Topic_L, Topic_Id => Our_Topic,
+         Serialize => Serialize, Deserialize => Deserialize,
+         Egress_Mode => Best_Effort);
+
+      Net      : aliased Gates.Gated_Transport;
+      Pub      : Topic_L.Publisher;
+      Frame    : Byte_Array (1 .. Max_Frame);
+      Count    : Natural;
+      Topic    : Topic_Id_Type;
+      Seq      : Sequence_Type;
+      Next_Seq : Sequence_Type := 0;
+      Payload  : Byte_Array (1 .. Max_Payload);
+      PL       : Natural;
+      Status   : Decode_Status;
+      Msg      : Sample;
+      Valid    : Boolean;
+      Deadline : Time;
+      Received : Natural := 0;
+      Newest   : Boolean := True;
+      No_Gap   : Boolean := True;
+
+      --  Message 1 is in Send. Of 2 .. 11, a queue of 4 keeps the newest.
+      Survivors : constant array (1 .. 5) of Unsigned_32 := [1, 8, 9, 10, 11];
+   begin
+      Put_Line ("Beacon.Bridge egress drops");
+      Bridge_L.Start_Egress (Net'Access);
+      Topic_L.Create_Publisher (Pub);
+      Topic_L.Publish (Pub, (Value => 1));
+      Deadline := Clock + Wait_Span;
+      while not Net.Door.Is_Waiting and then Clock < Deadline loop
+         delay 0.001;
+      end loop;
+      Check (Bridge_L.Egress_Drops = 0, "egress drops: none while egress keeps up");
+      for V in Unsigned_32 range 2 .. 11 loop
+         Topic_L.Publish (Pub, (Value => V));
+      end loop;
+      Check (Bridge_L.Egress_Drops = 6,
+             "egress drops: ten messages into a stalled queue of 4: 6 counted");
+
+      Net.Door.Open;
+      for V of Survivors loop
+         Net.Receive (Frame, Count, Wait_Limit);
+         exit when Count = 0;
+         Received := Received + 1;
+         Decode (Frame (1 .. Count), Topic, Seq, Payload, PL, Status);
+         Deserialize (Payload (1 .. PL), Msg, Valid);
+         Newest := Newest and then Status = Ok and then Valid
+           and then Topic = Our_Topic and then Msg.Value = V;
+         No_Gap := No_Gap and then Seq = Next_Seq;
+         Next_Seq := Next_Seq + 1;
+      end loop;
+      Check (Received = 5 and then Newest, "egress drops: the newest four are still sent");
+      Check (No_Gap,
+             "egress drops: the sequence has no gap, so only Egress_Drops shows the loss");
+      Check (Bridge_L.Egress_Failures = 0, "egress drops: a drop is not a failure");
+
+      Bridge_L.Shutdown;
+   end Egress_Drop_Test;
 
    --  Ingress over a transport that fails twice after three frames, then
    --  works again; and a Deserialize that raises.
@@ -813,14 +1063,17 @@ procedure Bridge_Tests is
    end Start_Guard_Test;
 
 begin
-   Put_Line ("Beacon.Transport.Loopback and Beacon.Bridge tests");
+   Put_Line ("Beacon.Transport.Loopback, Beacon.Transport.Lossy and Beacon.Bridge tests");
    Watchdog.Arm (60.0);
 
    Loopback_Tests;
    Bound_Tests;
+   Lossy_Tests;
    Egress_Test;
    Ingress_Test;
    Round_Trip_Test;
+   Loss_Test;
+   Egress_Drop_Test;
    Ingress_Fault_Test;
    Egress_Fault_Test;
    Ingress_Drop_Test;

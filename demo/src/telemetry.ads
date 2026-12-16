@@ -34,10 +34,21 @@ package Telemetry is
    pragma Compile_Time_Error
      (Reading'Alignment /= 1, "Reading must have alignment 1: it is overlaid at any byte");
 
-   type Command_Kind is (Start, Stop, Reset);
+   --  Values fixed for the wire. 0 is not one of them, so a zeroed
+   --  payload is refused and not taken for a command.
+   type Command_Kind is (Start, Stop, Reset) with Size => 8;
+   for Command_Kind use (Start => 1, Stop => 2, Reset => 3);
+
+   --  Wire-ready, as Reading is. Both fields are one byte, so there is no
+   --  byte order to declare.
    type Command is record
       Kind   : Command_Kind;
       Target : Sensor_Id;
+   end record
+     with Size => 16, Alignment => 1;
+   for Command use record
+      Kind   at 0 range 0 .. 7;
+      Target at 1 range 0 .. 7;
    end record;
 
    --  High rate, latest value matters: subscribers use Best_Effort.

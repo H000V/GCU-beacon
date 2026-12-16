@@ -22,4 +22,18 @@ package Telemetry.Codecs is
       Msg    : out Reading;
       Valid  : out Boolean);
 
+   Command_Bytes : constant := 2;  --  Command'Size / 8
+
+   procedure Serialize_Command
+     (Msg    : Command;
+      Buffer : out Beacon.Wire.Byte_Array;
+      Last   : out Natural)
+     with Pre => Buffer'Length >= Command_Bytes;
+
+   --  Msg means nothing when Valid is False.
+   procedure Deserialize_Command
+     (Buffer : Beacon.Wire.Byte_Array;
+      Msg    : out Command;
+      Valid  : out Boolean);
+
 end Telemetry.Codecs;

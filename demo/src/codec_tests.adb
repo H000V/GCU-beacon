@@ -1,7 +1,7 @@
---  Tests for Telemetry.Codecs (Task 4.2): the Reading layout on the wire,
---  Serialize/Deserialize round trips (also at odd buffer offsets and
---  through a full Beacon.Wire frame), and rejection of byte patterns
---  that fail 'Valid_Scalars.
+--  Tests for Telemetry.Codecs (Task 4.2; Command since Task 4.5): the
+--  Reading and Command layouts on the wire, Serialize/Deserialize round
+--  trips (also at odd buffer offsets and through a full Beacon.Wire
+--  frame), and rejection of byte patterns that fail 'Valid_Scalars.
 --
 --  The Reading'Alignment check fails until Task 4.1 adds Alignment => 1
 --  to Telemetry.Reading. That is deliberate; see wire_tests.adb.
@@ -138,6 +138,42 @@ begin
    Reject ("temperature signalling NaN refused", 6, [16#7F#, 16#80#, 16#00#, 16#01#]);
    Reject ("temperature +Inf refused", 6, [16#7F#, 16#80#, 16#00#, 16#00#]);
    Reject ("temperature -Inf refused", 6, [16#FF#, 16#80#, 16#00#, 16#00#]);
+
+   ---------------------------------------------------------------------
+   Section ("Command");
+   ---------------------------------------------------------------------
+
+   declare
+      Cmd : Command;
+
+      function Refused (Bytes : Byte_Array) return Boolean;
+      function Refused (Bytes : Byte_Array) return Boolean is
+      begin
+         Deserialize_Command (Bytes, Cmd, Valid);
+         return not Valid;
+      end Refused;
+
+      Round_Trips : Boolean := True;
+   begin
+      Serialize_Command ((Kind => Stop, Target => 16#2A#), Buf (1 .. 2), Last);
+      Check (Last = 2 and then Buf (1 .. 2) = Byte_Array'[2, 16#2A#],
+             "kind at byte 0 (Stop is 2), target at byte 1");
+      for Kind in Command_Kind loop
+         for First in 1 .. 2 loop
+            Serialize_Command
+              ((Kind => Kind, Target => Sensor_Id'Last), Buf (First .. First + 1), Last);
+            Deserialize_Command (Buf (First .. Last), Cmd, Valid);
+            Round_Trips := Round_Trips and then Valid
+              and then Cmd = (Kind => Kind, Target => Sensor_Id'Last);
+         end loop;
+      end loop;
+      Check (Round_Trips, "every kind round-trips, at an odd and an even offset");
+      Check (Refused ([0, 7]), "kind 0 refused, so a zeroed payload is no command");
+      Check (Refused ([4, 7]), "kind 4 refused");
+      Check (Refused ([16#FF#, 7]), "kind 255 refused");
+      Check (Refused ([1 => 1]) and then Refused ([1, 7, 0]),
+             "1-byte and 3-byte buffers refused");
+   end;
 
    New_Line;
    if Failures = 0 then

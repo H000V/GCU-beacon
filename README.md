@@ -38,12 +38,13 @@ src/beacon-topic.ads         generic: Publisher, Subscriber (Mode), protected qu
 src/net/beacon-wire.ads      14-byte frame header by rep clause, CRC-32, Encode/Decode
 src/net/beacon-transport.ads Transport interface: Send / Receive
 src/net/beacon-transport-udp UDP multicast over GNAT.Sockets
+src/net/beacon-transport-lossy   wraps a transport and loses every Nth frame, to test loss detection
 src/net/beacon-bridge.ads    generic: Egress task (local sub -> wire), Ingress task (wire -> local pub)
 demo/telemetry.ads           message types + topic instantiations = the static registry
 demo/telemetry-codecs        Serialize/Deserialize by overlay of a rep-claused record
 demo/inproc_demo             satellite: attitude 1 kHz, control loop 100 Hz, power 5 Hz, ground 10 Hz; checks both modes, exits non-zero on failure
-demo/net_publisher           200 readings over UDP ...
-demo/net_subscriber          ... received, CRC-checked, sequence gaps counted
+demo/net_publisher           waits for Start, then 200 readings over UDP at 1 kHz ...
+demo/net_subscriber          ... received, CRC-checked, every loss counted; sends Start and Stop back
 tests/                       queue (wrap, drop-oldest), topic (fan-out, overflow), topic_timed (receive with timeout), wire (CRC vector, rejects)
 jorvik/                      builds and runs a Beacon.Topic instance under pragma Profile (Jorvik), no heap, no secondary stack
 prove/                       GNATprove harness: proves Beacon.Queue for every Depth
@@ -117,9 +118,12 @@ cd tests && alr build && ./bin/queue_tests && ./bin/queue_property_tests && ./bi
 # Jorvik profile and zero-heap check of the core
 alr exec -- gprbuild -P jorvik/jorvik.gpr && ./jorvik/bin/jorvik_check
 cd demo  && alr build && ./bin/inproc_demo
-# two terminals:
-./bin/net_subscriber 239.255.0.1 5000 5
+# two terminals, either one first (readings on port 5000, commands on 5001):
+./bin/net_subscriber 239.255.0.1 5000 30 1000       # up to 30 s, expects 1000 readings
 ./bin/net_publisher  239.255.0.1 5000 1000
+# the same with every 10th frame lost on purpose, and detected:
+./bin/net_subscriber 239.255.0.1 5000 30 1000 10
+./bin/net_publisher  239.255.0.1 5000 1000 10
 # proof (alr with adds gnatprove to alire.toml; `alr install gnatprove` avoids that)
 alr with gnatprove && alr exec -- gnatprove -P prove/prove.gpr -XBEACON_NETWORK=no --mode=all
 ```

@@ -304,6 +304,7 @@ package body Beacon.Bridge is
    function Rejected_Frames  return Natural is (Rejected);
    function Sequence_Gaps    return Natural is (Gaps);
    function Ingress_Drops    return Natural is (Undelivered);
+   function Egress_Drops     return Natural is (Local.Dropped (Egress_Sub));
    function Egress_Failures  return Natural is (Out_Faults);
    function Ingress_Failures return Natural is (In_Faults);
 

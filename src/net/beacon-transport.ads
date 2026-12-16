@@ -3,6 +3,7 @@
 --  Beacon.Bridge talks to this interface. Two implementations: UDP
 --  multicast between processes (Beacon.Transport.UDP), and an in-memory
 --  frame queue inside one process, for tests (Beacon.Transport.Loopback).
+--  Beacon.Transport.Lossy wraps either one and loses frames on purpose.
 
 with Beacon.Wire;
 

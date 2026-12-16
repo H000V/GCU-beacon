@@ -19,6 +19,7 @@ Beacon.Bridge (generic)     Egress task: local Subscriber -> frames -> Transport
 Beacon.Wire          Beacon.Transport         frame header by rep clause, CRC-32 / Send, Receive interface
                           |
                      Beacon.Transport.UDP     GNAT.Sockets multicast
+                     Beacon.Transport.Loopback, .Lossy    for tests and demos
 ```
 
 Dependencies point down only. `Topic` and `Queue` never see a byte.
@@ -296,6 +297,20 @@ application's publisher. Egress with Best_Effort means the bridge drops
 before the wire does. Neither makes UDP reliable. Milestone 4 is
 writing that down properly.
 
+**A message can be lost in three places**, and each has its own counter:
+
+| Where | Counter | Seen by |
+| :--- | :--- | :--- |
+| Egress queue, Best_Effort | `Egress_Drops` | sender |
+| The wire | `Sequence_Gaps` | receiver |
+| Local queue after ingress | `Ingress_Drops` (Reliable), `Local.Dropped` (Best_Effort) | receiver |
+
+Egress numbers a message when it takes it from its queue, so a message
+dropped in that queue leaves no gap. `Sequence_Gaps` has two blind spots
+of its own: a frame lost before the first one received or after the last
+one, and a sender that sends nothing. All of them leave it at 0. Only a
+receiver that knows how many messages to expect can tell.
+
 ## Transport
 
 `Transport` is a limited interface with `Send` and `Receive (Timeout)`.
@@ -309,6 +324,16 @@ one process (Task 4.2b). `bridge_tests` runs egress and ingress over
 it, so the bridge counters are exact and need no sockets. A full
 loopback drops the new frame and counts it, as a full socket buffer
 would; `Send` never blocks.
+
+`Beacon.Transport.Lossy` wraps another transport and loses every Nth
+frame sent (Task 4.5). The losses are regular, so a test can compare the
+receiver's counters with exact numbers.
+
+**One port per topic.** A multicast socket also receives what its own
+process sends to the group. If two topics share a port, each ingress gets
+the other topic's frames and counts them in `Rejected_Frames`, which then
+says nothing about damage. The network demo uses port N for readings and
+N + 1 for commands.
 
 ## Codecs
 
