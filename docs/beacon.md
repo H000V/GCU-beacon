@@ -313,7 +313,7 @@
 * **Milestone 3: Cross-Process UDP Demo**
   * **Lead Engineer:** Full Team
   * **Resources Required:** Git version control; GitHub Releases; Visual Studio Code.
-  * **Status:** Complete (12/16/2026, four days before the planned 12/20). Released as [`v0.2.0-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp), a GitHub pre-release; release notes in [`CHANGELOG.md`](../CHANGELOG.md). Packet loss is simulated by `Beacon.Transport.Lossy`, and the cross-process test in CI checks that the loss is noticed.
+  * **Status:** Complete (12/16/2026, four days before the planned 12/20). Released as [`v0.2.0-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp), a GitHub pre-release; release notes in [`CHANGELOG.md`](../CHANGELOG.md). Packet loss is simulated by `Beacon.Transport.Lossy`, and the cross-process test in CI checks that the loss is noticed. [`v0.2.1-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.1-udp), released the same day, fixes a queue in the demo that was too small on Windows; use that one.
   * **Time Needed:** 6 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**

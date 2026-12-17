@@ -4,7 +4,11 @@ All notable changes to beacon are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.1-udp] - 2026-12-16
+
+Patch release: fixes the network demo of `v0.2.0-udp`. The library is
+the same. For what is new since `v0.1.0-inproc`, and for the known
+limitations, see `0.2.0-udp` below.
 
 ### Fixed
 
@@ -237,6 +241,6 @@ experimental preview; Phase 4 has not started on it.
 - `src/net/` is a preview: the UDP bridge has no retransmission, and
   the wire header still reports `Alignment = 4` (Task 4.1).
 
-[Unreleased]: https://github.com/H000V/GCU-beacon/compare/v0.2.0-udp...HEAD
+[0.2.1-udp]: https://github.com/H000V/GCU-beacon/releases/tag/v0.2.1-udp
 [0.2.0-udp]: https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp
 [0.1.0-inproc]: https://github.com/H000V/GCU-beacon/releases/tag/v0.1.0-inproc
