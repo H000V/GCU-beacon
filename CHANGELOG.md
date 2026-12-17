@@ -4,7 +4,27 @@ All notable changes to beacon are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0-udp] - 2026-12-16
+
+Second tagged release: typed topics between two processes, over UDP
+multicast. It covers everything since `v0.1.0-inproc`. `src/net/` was an
+experimental preview there. It is now tested on every push, on Ubuntu
+and Windows, including a run of the demo as two separate processes where
+every reading must arrive and injected loss must be noticed. The two
+processes have only ever run on one machine, so this release says
+nothing about loss on a real network.
+
+The in-process core (`src/`) has no code change since `v0.1.0-inproc`.
+
+To see it, build `demo/` and run these in two terminals, either one
+first. Every 10th frame is lost on purpose. The subscriber passes only if
+it receives the other 900 readings and sees 99 gaps (the 100th loss is the
+last frame, so nothing arrives after it to show a gap):
+
+```
+./bin/net_subscriber 239.255.0.1 5000 30 1000 10
+./bin/net_publisher  239.255.0.1 5000 1000 10
+```
 
 ### Added
 
@@ -24,6 +44,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Timed_Publish` and all-or-nothing delivery. A new section gives the
   watchdog pattern for a publisher that must not stall, including
   under Jorvik, and explains why the library has no watchdog.
+- `wire_tests` covers the whole frame format (Task 4.2): the byte layout,
+  six CRC-32 vectors, every `Decode_Status`, every single-bit flip and
+  frames at odd offsets. The new `codec_tests` does the same for the
+  demo's message codecs.
+- `Beacon.Transport.UDP.Receive_Errors` (Task 4.3): "connection reset"
+  errors that `Receive` absorbed.
 - `Beacon.Bridge` (Task 4.4): `Shutdown` ends the egress task, and
   `Egress_Started`, `Ingress_Started` and `Is_Stopped` report its state.
   Three new counters: `Egress_Failures`, `Ingress_Failures`, and
@@ -52,17 +78,39 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Start_Egress` no longer takes a `Mode` (Task 4.4).
 - **Breaking:** a program that calls `Start_Egress` must call `Shutdown`
   after its last `Publish`, or it does not exit. `Stop` alone leaves the
-  egress task draining (Task 4.4).
+  egress task draining (Task 4.4). Both changes together:
+
+  ```ada
+  package B is new Beacon.Bridge
+    (T, Topic_Id => 1, Serialize => Put, Deserialize => Get,
+     Egress_Mode => Beacon.Reliable);
+  B.Start_Egress (Link'Access);   --  no Mode here any more
+  ...
+  B.Stop;                         --  Link can be closed after this
+  B.Shutdown;                     --  after the last Publish
+  ```
+
 - `Stop` returns only once neither bridge task will use the transport
   again, so closing it next is safe (Task 4.4).
 - Egress blocks on a timed `Receive` instead of polling every 1 ms
   (Task 4.4).
+- UDP `Receive` reuses one selector instead of creating one per call,
+  and `Send` and `Receive` no longer copy the frame (Task 4.3).
 - `net_subscriber` runs for up to 30 s by default (was 3) and ends by
   itself when the readings do. New arguments: the expected count, and the
   loss to expect. `net_publisher` takes the loss to inject (Task 4.5).
 
 ### Fixed
 
+- `Beacon.Wire.Header` has alignment 1, so it can be read at any byte on
+  targets that require aligned access. The wire format is unchanged
+  (Task 4.1).
+- `Beacon.Transport.UDP.Open` leaked the socket when it failed
+  (Task 4.3).
+- A second process on macOS could not open the same group and port:
+  "Address already in use" (Task 4.3).
+- On Windows, a "connection reset" left by an earlier UDP send could
+  raise `Socket_Error` in `Receive` (Task 4.3).
 - `Publish` after `Stop` used freed memory, and could block for good on
   a Reliable egress (Task 4.4).
 - An exception from the transport, `Serialize` or `Deserialize` ended the
@@ -75,6 +123,24 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `net_publisher` sent about 64 readings per second on Windows, not the
   1,000 it claims: a 1 ms `delay` lasts a whole timer tick there. It now
   follows absolute times (Task 4.5).
+
+### Known limitations
+
+- UDP has no retransmission and no acknowledgement. A lost frame is
+  counted, never sent again, so `Reliable` ends where the wire begins.
+- `Sequence_Gaps` misses a frame lost before the first one received or
+  after the last, and a sender that sends nothing. Only a receiver that
+  knows how many messages to expect can tell (see `ARCHITECTURE.md`).
+- Nothing has run between two machines. On macOS the one-way demo passed
+  after Task 4.3, but the two-way demo of this release was not run there.
+- The "connection reset" handling in `Beacon.Transport.UDP` has no test.
+- A bridge cannot be restarted after `Stop`, and one topic takes one
+  writer: a second `net_subscriber` would be a second writer of commands.
+- Still open from `v0.1.0-inproc`: `Try_Publish` delivers to the other
+  subscribers when a Reliable one is full, registration is not task-safe,
+  and Jorvik is checked on the native runtime only. A stuck Reliable
+  subscriber also delays the ones registered after it. The delivery
+  policies are planned for Spring 2027 (Tasks 6.A to 6.D).
 
 ## [0.1.0-inproc] - 2026-11-18
 
@@ -162,5 +228,5 @@ experimental preview; Phase 4 has not started on it.
 - `src/net/` is a preview: the UDP bridge has no retransmission, and
   the wire header still reports `Alignment = 4` (Task 4.1).
 
-[Unreleased]: https://github.com/H000V/GCU-beacon/compare/v0.1.0-inproc...HEAD
+[0.2.0-udp]: https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp
 [0.1.0-inproc]: https://github.com/H000V/GCU-beacon/releases/tag/v0.1.0-inproc

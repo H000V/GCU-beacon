@@ -231,6 +231,7 @@ flowchart LR
   * **Lead Engineer:** Praise Jibunor (Network Systems Engineer)
   * **Description:** Define exact binary layout of 14-byte frame header using Ada representation clauses to enforce cross-platform endianness and alignment.
   * **Resources Required:** System package endianness constants; IEEE 802.3 CRC-32 specification; [`src/net/beacon-wire.ads`](../src/net/beacon-wire.ads); Visual Studio Code.
+  * **Status:** Complete (12/01/2026). `Header` and `Telemetry.Reading` have `Alignment => 1`, the size is still 112 bits, and the build stops if either changes.
   * **Time Needed:** 18 hours | **Duration:** 1 week (Nov 30 – Dec 06, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
@@ -276,6 +277,7 @@ flowchart LR
   * **Lead Engineer:** Praise Jibunor (Network Systems Engineer)
   * **Description:** Implement and tune UDP multicast socket transport using `GNAT.Sockets`, verifying non-blocking socket options and loopback membership.
   * **Resources Required:** `GNAT.Sockets` package; local loopback multicast routing; [`src/net/beacon-transport-udp.adb`](../src/net/beacon-transport-udp.adb); Visual Studio Code.
+  * **Status:** Complete (12/13/2026). All four review items below are fixed, and CI passed on Linux. `Receive` absorbs a connection reset and counts it in `Receive_Errors`; that path has no test. `Open` also sets `SO_REUSEPORT` where the OS has it, which macOS needs.
   * **Time Needed:** 16 hours | **Duration:** 1 week (Dec 07 – Dec 13, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**
@@ -346,6 +348,7 @@ flowchart LR
   * **Lead Engineer:** Full Engineering Team
   * **Description:** Demo of typed UDP multicast communication between processes, with simulated packet loss detection, delivered as the tagged release `v0.2.0-udp`. No meeting is held to show it.
   * **Resources Required:** Git version control; GitHub Releases; Visual Studio Code.
+  * **Status:** Complete (12/16/2026, four days before the planned 12/20). Released as [`v0.2.0-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp), a GitHub pre-release; release notes in [`CHANGELOG.md`](../CHANGELOG.md). Packet loss is simulated by `Beacon.Transport.Lossy`, and the cross-process test in CI checks that the loss is noticed.
   * **Time Needed:** 6 hours | **Duration:** 1 week (Dec 14 – Dec 20, 2026).
   * **Costs Associated:** \$0.
   * **Predecessors & Successors:**

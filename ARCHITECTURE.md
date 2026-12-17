@@ -314,10 +314,9 @@ receiver that knows how many messages to expect can tell.
 ## Transport
 
 `Transport` is a limited interface with `Send` and `Receive (Timeout)`.
-UDP multicast is the one network implementation. In UDP, conversion
-between `Wire.Byte_Array` and `Stream_Element_Array` is an
-`Unchecked_Conversion` on same-sized arrays, in one place. A serial
-transport is milestone 5.
+UDP multicast is the one network implementation. It views the frame's
+`Wire.Byte_Array` as a `Stream_Element_Array` in place, by an overlay,
+so nothing is copied. A serial transport is milestone 5.
 
 `Beacon.Transport.Loopback` is a bounded in-memory frame queue for
 one process (Task 4.2b). `bridge_tests` runs egress and ingress over

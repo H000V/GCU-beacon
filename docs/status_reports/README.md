@@ -30,7 +30,7 @@ This directory catalogs the weekly progress updates and status reports submitted
 | **First Meeting with AdaCore Mentor** | 10/14/2026 | **Completed** | Consultation with Olivier Henley (UX & GAP Coordinator). |
 | **Design Review Presentation 1 (Milestone 1)** | 10/22/2026 | **Completed** | Delivered formal 15-minute presentation and trade study defense. |
 | **In-Process Backend Demo (Milestone 2)** | 11/22/2026 | **Completed** | Release `v0.1.0-inproc` tagged 11/18/2026 (Task 3.6); demo delivered 11/20/2026. |
-| **Cross-Process UDP Demo (Milestone 3)** | 12/20/2026 | **In Progress** | Moved from 12/13 to 12/20 in the 11/30 Thanksgiving re-plan. Delivered as the tagged release `v0.2.0-udp`, with no demo meeting (12/08). Tasks 4.1, 4.2 and 4.2b done by 12/02; Tasks 4.3, 4.4 and 4.5 planned for 12/13. |
+| **Cross-Process UDP Demo (Milestone 3)** | 12/20/2026 | **Completed** | Release [`v0.2.0-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp) tagged 12/16/2026, with no demo meeting (12/08). Moved from 12/13 to 12/20 in the 11/30 Thanksgiving re-plan. |
 | **Design Review Presentation 2 (Milestone 4)** | 12/18/2026 | **Not Started** | Presents the finished two-process demo (Task 4.5, moved to Week 14 on 12/08) and the rest of the UDP work as it stands on 12/18. |
 
 ---

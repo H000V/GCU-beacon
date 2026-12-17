@@ -130,6 +130,15 @@ bash cross_process_test.sh
 alr with gnatprove && alr exec -- gnatprove -P prove/prove.gpr -XBEACON_NETWORK=no --mode=all
 ```
 
+If a build in `tests/` or `demo/` stops with `imported project file
+"beacon.gpr" not found`, Alire's dependency solver timed out (5 s by
+default) and saved the failed result. In that folder, give it more time
+and solve again:
+
+```
+alr settings --set solver.timeout 120 && alr update && alr build
+```
+
 GNATprove skips generic units, so `gnatprove -P beacon.gpr` analyzes
 nothing in `Beacon.Queue`. Always prove through `prove/prove.gpr`.
 
