@@ -1,6 +1,6 @@
 name = "beacon"
 description = "Typed publish-subscribe messaging: generic topics, protected queues"
-version = "0.2.1-udp"
+version = "0.3.0-dev"
 authors = ["Olivier Henley"]
 maintainers = ["Olivier Henley <henley@adacore.com>"]
 maintainers-logins = ["ohenley"]
