@@ -4,6 +4,15 @@ All notable changes to beacon are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The network demo could lose readings inside `net_publisher` on Windows
+  and report a failed check. Its queue held 32 readings, too few when a
+  multicast send stalls. It now holds 128. `v0.2.0-udp` has this problem;
+  the library itself is not affected.
+
 ## [0.2.0-udp] - 2026-12-16
 
 Second tagged release: typed topics between two processes, over UDP
@@ -228,5 +237,6 @@ experimental preview; Phase 4 has not started on it.
 - `src/net/` is a preview: the UDP bridge has no retransmission, and
   the wire header still reports `Alignment = 4` (Task 4.1).
 
+[Unreleased]: https://github.com/H000V/GCU-beacon/compare/v0.2.0-udp...HEAD
 [0.2.0-udp]: https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp
 [0.1.0-inproc]: https://github.com/H000V/GCU-beacon/releases/tag/v0.1.0-inproc

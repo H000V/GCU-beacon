@@ -52,8 +52,11 @@ package Telemetry is
    end record;
 
    --  High rate, latest value matters: subscribers use Best_Effort.
+   --  Deep enough for about 128 ms of the network demo's 1 kHz stream. On
+   --  Windows one multicast send can stall for several ms, and the demo
+   --  publishes in bursts there: 32 lost up to 45 readings in a run.
    package Temperature_Topic is new Beacon.Topic
-     (Message_Type => Reading, Queue_Depth => 32);
+     (Message_Type => Reading, Queue_Depth => 128);
 
    --  Low rate, every message matters: subscribers use Reliable.
    package Command_Topic is new Beacon.Topic

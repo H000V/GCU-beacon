@@ -36,7 +36,7 @@ Smaller choices: the publisher exits with a failure if no `Start` comes within 3
 * **A gap counter cannot see every loss.** Measured on the old demo: with no publisher at all, the subscriber reported 0 gaps and exited with status 0. Started 0.3 s late, it received 127 of 200 readings, also with 0 gaps. `Sequence_Gaps` sees only a loss between two frames that arrive. The subscriber now compares the total with the number it was told to expect.
 * **A full egress queue lost messages without a trace.** Egress numbers a message when it takes it from its queue, so a message dropped in that queue leaves no gap. `Egress_Drops` shows it. The "egress drops" test stalls the transport, counts exactly 6 drops, and confirms that the frames sent afterwards have no gap.
 * **A multicast socket hears its own process.** In a probe, a socket received all 50 of the 50 frames it sent. This is the reason for decision 2.
-* **The publisher was not running at 1 kHz on Windows.** A `delay` of 1 ms lasts a full 15.6 ms timer tick, so it sent about 64 readings per second, below the 200 that FR-10 asks for. It now follows absolute times and sends the readings missed in a tick together, at most about 16 at once, which fits the egress queue of 32.
+* **The publisher was not running at 1 kHz on Windows.** A `delay` of 1 ms lasts a full 15.6 ms timer tick, so it sent about 64 readings per second, below the 200 that FR-10 asks for. It now follows absolute times and sends the readings missed in a tick together, at most about 16 at once. The egress queue held 32, which proved too few; see §5.
 
 ## 4. Tests
 
@@ -50,6 +50,7 @@ Smaller choices: the publisher exits with a failure if no `Start` comes within 3
 
 ## 5. Limits
 
+* **The 210 repeat runs were too kind (found later on 12/16, after `v0.2.0-udp`).** On the same Windows machine, the released demo then failed 20 of 65 clean runs. One multicast send took about 0.4 ms, and a burst of 16 up to 30 ms, so the publisher's queue of 32 readings overflowed and lost up to 45 in a run. `Egress_Drops` reported the losses. With a queue of 128 the demo passed 65 of 65 runs, alternated with the failing version. Both versions passed 25 of 25 with all 12 cores busy, so the stalls come when the machine is nearly idle. Why the first 150 idle runs had none is not known.
 * **One machine only.** Nothing here was run between two hosts. Loss on a real network is measured in the spring.
 * **macOS was not run.** Linux was tested only in CI, where the cross-process test ran once; the 210 repeat runs are Windows only.
 * **One subscriber at a time.** A second `net_subscriber` would be a second writer on the command topic.

@@ -98,8 +98,8 @@ procedure Net_Publisher is
    --  1 kHz against absolute times. A delay of 1 ms would do on Linux, but
    --  on Windows it lasts a whole timer tick, about 15 ms. The readings
    --  missed in a tick go out together after it. Max_Late bounds that
-   --  burst, so a longer stall slows the stream and does not overflow the
-   --  egress queue (32 readings).
+   --  burst to 16, so a longer stall here slows the stream. The egress
+   --  queue (128 readings) holds several bursts, for when sending stalls.
    procedure Publish_Readings;
    procedure Publish_Readings is
       Period   : constant Time_Span := Milliseconds (1);

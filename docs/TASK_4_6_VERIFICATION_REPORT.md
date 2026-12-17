@@ -61,7 +61,7 @@ Nine bugs were seeded one at a time into a scratch copy, each with a clean rebui
 
 ## 5. Limits
 
-* **One CI run so far.** UDP multicast works on GitHub's Ubuntu and Windows runners. How often a busy runner loses a frame is not known yet, and one lost frame fails the run.
+* **Three CI runs so far,** all passed on Ubuntu and Windows. One lost reading fails the run. On the Windows development machine this test began to fail often after `v0.2.0-udp`, because the demo's queue was too small for slow multicast sends. The queue is now larger; see [`TASK_4_5_VERIFICATION_REPORT.md`](TASK_4_5_VERIFICATION_REPORT.md) §5.
 * **One machine.** Both processes run on the same host, so this says nothing about loss on a real network.
 * **The Windows job covers the network code only.** The core, Jorvik and SPARK checks stay on Linux.
 
