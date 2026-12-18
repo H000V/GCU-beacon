@@ -19,6 +19,7 @@ This directory catalogs the weekly progress updates and status reports submitted
 | **SR-08** | **Week 11** | 11/22/2026 | **28%** | Subscriber lifecycle and registry lockdown (Task 3.7), flight telemetry demo (Task 3.5), soak test completion (Task 3.3), and the `v0.1.0-inproc` release tagged after a green CI run (Task 3.6). Milestone 2 forecast for 11/20. | [`STATUS_REPORT_08_NOV_22.md`](STATUS_REPORT_08_NOV_22.md) |
 | **SR-09** | **Week 13** | 12/06/2026 | **35%** | Milestone 2 delivered 11/20 and updated stakeholder feedback signed 11/22; Phase 4 moved one week later for the Thanksgiving break (Week 12); loopback transport and bridge tests (Task 4.2b), wire header `Alignment => 1` (Task 4.1), and the wire framing and CRC-32 test suite (Task 4.2) all finished by 12/02. | [`STATUS_REPORT_09_DEC_06.md`](STATUS_REPORT_09_DEC_06.md) |
 | **SR-10** | **Week 14** | 12/13/2026 | **38%** | Task 4.5 moved into Week 14 and Milestone 3 changed to the `v0.2.0-udp` tagged release with no demo meeting (12/08); policy / delivery mode / publish form table and watchdog section in `ARCHITECTURE.md`; Spring 2027 Tasks 6.A–6.D added from the 11/20 meeting; UDP transport tuning (Task 4.3), bridge integration (Task 4.4) and the cross-process demo (Task 4.5) in progress, planned for 12/13. | [`STATUS_REPORT_10_DEC_13.md`](STATUS_REPORT_10_DEC_13.md) |
+| **SR-11** | **Week 15** | 12/20/2026 | **46%** | Fall work completed: UDP transport tuning (Task 4.3), bridge integration (Task 4.4), the two-way cross-process demo (Task 4.5) and its CI test on Ubuntu and Windows (Task 4.6); **Milestone 3** delivered 12/16 as `v0.2.0-udp`, with the demo fix `v0.2.1-udp`; **Milestone 4: Design Review Presentation 2** delivered 12/18; work planned for Jan 11 – Jan 17, 2027. | [`STATUS_REPORT_11_DEC_20.md`](STATUS_REPORT_11_DEC_20.md) |
 
 ---
 
@@ -31,7 +32,7 @@ This directory catalogs the weekly progress updates and status reports submitted
 | **Design Review Presentation 1 (Milestone 1)** | 10/22/2026 | **Completed** | Delivered formal 15-minute presentation and trade study defense. |
 | **In-Process Backend Demo (Milestone 2)** | 11/22/2026 | **Completed** | Release `v0.1.0-inproc` tagged 11/18/2026 (Task 3.6); demo delivered 11/20/2026. |
 | **Cross-Process UDP Demo (Milestone 3)** | 12/20/2026 | **Completed** | Release [`v0.2.0-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.0-udp) tagged 12/16/2026, with no demo meeting (12/08). [`v0.2.1-udp`](https://github.com/H000V/GCU-beacon/releases/tag/v0.2.1-udp), the same day, fixes the demo on Windows. Moved from 12/13 to 12/20 in the 11/30 Thanksgiving re-plan. |
-| **Design Review Presentation 2 (Milestone 4)** | 12/18/2026 | **Not Started** | Presents the finished two-process demo (Task 4.5, moved to Week 14 on 12/08) and the rest of the UDP work as it stands on 12/18. |
+| **Design Review Presentation 2 (Milestone 4)** | 12/18/2026 | **Completed** | Presented the concept comparison and the finished two-process demo, and recommended static topics as the final design. |
 
 ---
 
@@ -90,19 +91,25 @@ This directory catalogs the weekly progress updates and status reports submitted
 |                                                                        4.1. All three done by   |
 |                                                                        12/02.                   |
 |-------------------------------------------------------------------------------------------------|
-| No Slack Left in Phase 4 (Tasks 4.3    Week 13 (35%)  Active           Task 4.5 moved to Week 14|
-| to 4.6 chained; Milestone 3 on 12/20,                                  on 12/08; only Task 4.6  |
-| after Design Review 2 on 12/18)                                        and the v0.2.0-udp       |
-|                                                                        release left for Week 15.|
-|                                                                        Task 4.4 fixes tested    |
-|                                                                        over loopback. Task 4.4  |
-|                                                                        to Ryan (12/02); Tasks   |
-|                                                                        4.5 and 4.6 to Hovan.    |
+| No Slack Left in Phase 4 (Tasks 4.3    Week 13 (35%)  Resolved         Task 4.5 moved to Week 14|
+| to 4.6 chained; Milestone 3 on 12/20,                 (Week 15)        on 12/08. Task 4.6 and   |
+| after Design Review 2 on 12/18)                                        v0.2.0-udp closed 12/16, |
+|                                                                        four days early.         |
 |-------------------------------------------------------------------------------------------------|
-| Tasks 4.4 and 4.5 in the Same Week     Week 14 (38%)  Active           Whichever task lands     |
-| Touching the Bridge Interface (egress                                  second updates the demo  |
-| Mode becomes a generic formal)                                         calls in the same change,|
-|                                                                        so CI stays green.       |
+| Tasks 4.4 and 4.5 in the Same Week     Week 14 (38%)  Resolved         Task 4.4 landed first    |
+| Touching the Bridge Interface (egress                 (Week 15)        (12/15); Task 4.5 was    |
+| Mode becomes a generic formal)                                         written against the new  |
+|                                                                        interface (12/16).       |
+|-------------------------------------------------------------------------------------------------|
+| UDP Link Only Run on One Computer;     Week 15 (46%)  Active           Distributed demo on      |
+| Loss Between Devices Unknown                                           separate devices by Jan  |
+|                                                                        31. Losses are counted at|
+|                                                                        each stage.              |
+|-------------------------------------------------------------------------------------------------|
+| Spring Tasks 5.1, 5.2 and 6.A to 6.D   Week 15 (46%)  Active           Finish the spring re-plan|
+| Have No Dates Yet                                                      in the week of Jan 11.   |
+|                                                                        The early SPARK proof    |
+|                                                                        frees about 3 weeks.     |
 +-------------------------------------------------------------------------------------------------+
 ```
 
